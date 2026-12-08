@@ -1,0 +1,87 @@
+# คู่มือซ้อมแข่งขัน รายการที่ 58 — DevOps (ปวส.) ให้ได้ครบ 100 คะแนน
+
+> อ้างอิง: เกณฑ์การแข่งขันฉบับปรับปรุง 25 กันยายน 2569 (ปีการศึกษา 2569–2572)
+> คู่มือนี้ใช้ **ค่าตัวอย่าง** (IP, ชื่อโดเมน, ชื่อ user, พอร์ต) — วันแข่งจริงให้แทนด้วยค่าที่ **กรรมการกำหนด** ทุกครั้ง
+
+## ⚠️ สิ่งที่ต้องรู้ก่อนอ่าน
+
+1. **ห้ามนำอุปกรณ์บันทึกข้อมูลเข้าห้องแข่ง** (ข้อ 3.3.6) และเครื่องจะถูกล้างให้กลับสภาพเดิม → โค้ด/คอนฟิกในคู่มือนี้คือ **สิ่งที่ต้องซ้อมจนพิมพ์เองได้** ไม่ใช่ไฟล์ที่จะ copy เข้าไป
+2. อินเทอร์เน็ตมีแค่ **2 ชั่วโมงแรก** (เพื่อติดตั้ง/ตั้งค่า) → ทุกอย่างที่ต้องดาวน์โหลด (apt, npm, image) ต้องทำให้เสร็จในช่วงนี้ ดู [00-preparation.md §6](00-preparation.md#6-แผน-2-ชั่วโมงแรกที่มีอินเทอร์เน็ต)
+3. เกณฑ์มี 2 แบบ: **ไม่มี IoT** (13/24/0/53/10) และ **มี IoT** (10/20/10/50/10) — คู่มือครอบคลุมทั้งสองแบบ
+
+## สารบัญ
+
+| ไฟล์ | เนื้อหา | คะแนน (ไม่มี IoT / มี IoT) |
+|---|---|---|
+| [00-preparation.md](00-preparation.md) | เตรียม Hardware, Software, ผัง IP, แบ่งหน้าที่, แผนเวลา 7 ชม. | – |
+| [01-network.md](01-network.md) | ส่วนที่ 1 Network: VLAN, Inter-VLAN, DHCP+Snooping, NAT, ACL, STP | 13 / 10 |
+| [02-server-devops.md](02-server-devops.md) | ส่วนที่ 2: Proxmox, Ubuntu, DNS, SSH, Docker, GitLab, Registry, Caddy, CI/CD | 24 / 20 |
+| [03-iot.md](03-iot.md) | ส่วนที่ 3: MQTT, Node-RED, ESP32, DB Logging, Dashboard | 0 / 10 |
+| [04-software-design.md](04-software-design.md) | 4.1–4.4: Flowchart, Use Case, DB + Class Diagram, UI Mockup, API Design | 20 / 20 |
+| [05-backend.md](05-backend.md) | 4.5: Backend Express API (JWT, Upload, Error handling) | 10 / 10 |
+| [06-frontend.md](06-frontend.md) | 4.6: Frontend Nuxt 3 + Vuetify | ส่วนหนึ่งของ 23 / 20 |
+| [07-testing-git.md](07-testing-git.md) | 4.6 (ต่อ): Unit/Integration/E2E Test, Branch Strategy, ความสมบูรณ์ | ส่วนหนึ่งของ 23 / 20 |
+| [08-presentation.md](08-presentation.md) | ส่วนที่ 5: การนำเสนอ + คำถามที่น่าจะเจอ | 10 / 10 |
+
+## ตารางจับคู่: ข้อคะแนน → หัวข้อในคู่มือ (แบบไม่มี IoT = 100 คะแนน)
+
+### ส่วนที่ 1 Network (13)
+| ข้อ | รายการ | คะแนน | อยู่ที่ |
+|---|---|---|---|
+| 1.1 | VLAN server, dev, guest (ไม่ใช่ default) | 1 | [01 §2](01-network.md#2-ข้อ-11-vlan-configuration-1-คะแนน) |
+| 1.2 | IP ครบทั้ง 3 VLAN | 2 | [01 §3](01-network.md#3-ข้อ-12-inter-vlan-routing-3-คะแนน) |
+| 1.2 | Routing ระหว่าง VLAN ครบ | 1 | [01 §3](01-network.md#3-ข้อ-12-inter-vlan-routing-3-คะแนน) |
+| 1.3 | DHCP 1 VLAN / 2 VLAN / Snooping | 3 | [01 §4](01-network.md#4-ข้อ-13-dhcp--dhcp-snooping-3-คะแนน) |
+| 1.4 | NAT ทุก VLAN | 1 | [01 §5](01-network.md#5-ข้อ-14-nat-1-คะแนน) |
+| 1.5 | Standard ACL | 1 | [01 §6.1](01-network.md#61-standard-acl--ควบคุมการสื่อสารภายในเครือข่าย-1) |
+| 1.5 | Extended ACL อนุญาตเฉพาะ Service | 1 | [01 §6.2](01-network.md#62-extended-acl--อนุญาตเฉพาะ-service-ที่กำหนด-1) |
+| 1.5 | ACL ป้องกันการเข้าถึง Server | 1 | [01 §6.3](01-network.md#63-acl-ป้องกันการเข้าถึง-server-1) |
+| 1.5 | ACL สำหรับ Management | 1 | [01 §6.4](01-network.md#64-acl-สำหรับ-management-1-เฉพาะแบบไม่มี-iot) |
+| 1.5 | ป้องกัน Loop บน Switch | 1 | [01 §7](01-network.md#7-การป้องกัน-loop-บน-switch-1-เฉพาะแบบไม่มี-iot) |
+
+### ส่วนที่ 2 Server/DevOps (24)
+| ข้อ | รายการ | คะแนน | อยู่ที่ |
+|---|---|---|---|
+| 2.1 | Virtualization มี GUI / สร้าง VM ตามผัง / IP ตามกำหนด | 3 | [02 §1](02-server-devops.md#1-ข้อ-21-virtualization-proxmox-3-คะแนน) |
+| 2.2 | ติดตั้ง Linux + เปิดอัตโนมัติ / IP / hostname+domain | 3 | [02 §2](02-server-devops.md#2-ข้อ-22-ติดตั้ง-ubuntu-server-บน-vm-3-คะแนน--dns-2-คะแนน) |
+| 2.2 | DNS Server บน Docker / ACL ของ DNS | 2 | [02 §3](02-server-devops.md#3-ข้อ-22-ต่อ-dns-server-technitium-บน-docker-2-คะแนน) |
+| 2.3 | SSH / เพิ่ม 2 user / remote ด้วย port กำหนด / UFW / sudo ไม่ใส่รหัส | 5 | [02 §4](02-server-devops.md#4-ข้อ-23-ssh--remote-5-คะแนน) |
+| 2.4 | Docker / GitLab เข้าเว็บได้ / สร้าง user | 3 | [02 §5–6](02-server-devops.md#5-ข้อ-24-ติดตั้ง-docker-1-คะแนน) |
+| 2.5 | Dockerfile / compose reverse proxy HTTPS / domain / compose หลาย service | 4 | [02 §7–8](02-server-devops.md#7-ข้อ-25-reverse-proxy-https-ด้วย-caddy--domain-2-คะแนน) |
+| 2.6 | .gitlab-ci.yml ครบ 4 stage | 1 | [02 §10](02-server-devops.md#10-ข้อ-26-27-gitlab-ci-ครบ-4-stage-4-คะแนน) |
+| 2.7 | Trigger / 4 stage ทำงานจริง / build image ได้ | 3 | [02 §10](02-server-devops.md#10-ข้อ-26-27-gitlab-ci-ครบ-4-stage-4-คะแนน) |
+
+### ส่วนที่ 4 Software (53)
+| ข้อ | รายการ | คะแนน | อยู่ที่ |
+|---|---|---|---|
+| 4.1 | Flowchart ×4 + Use Case | 5 | [04 §2](04-software-design.md#2-ข้อ-41-flowchart--use-case-5-คะแนน) |
+| 4.2 | DB ≥3 ตาราง / Relation / Data type / Class Diagram / การตั้งชื่อ | 5 | [04 §3](04-software-design.md#3-ข้อ-42-database-design--class-diagram-5-คะแนน) |
+| 4.3 | UI Layout ×5 | 5 | [04 §4](04-software-design.md#4-ข้อ-43-ออกแบบหน้าจอ-drawio-5-คะแนน) |
+| 4.4 | API Design README ×5 | 5 | [04 §5](04-software-design.md#5-ข้อ-44-ออกแบบ-restful-api-readmemd-5-คะแนน) |
+| 4.5 | Backend ×10 | 10 | [05](05-backend.md) |
+| 4.6 | Frontend ×13 | 13 | [06](06-frontend.md) |
+| 4.6 | Dockerfile Backend | 1 | [02 §8](02-server-devops.md#8-ข้อ-25-dockerfile--docker-compose-หลาย-service-2-คะแนน) |
+| 4.6 | Pipeline 4 stage / Auto on push | 2 | [02 §10](02-server-devops.md#10-ข้อ-26-27-gitlab-ci-ครบ-4-stage-4-คะแนน) |
+| 4.6 | Unit + Integration test | 1 | [07 §1](07-testing-git.md#1-unit--integration-test-1-คะแนน) |
+| 4.6 | E2E Test | 2 | [07 §2](07-testing-git.md#2-e2e-test-ด้วย-playwright-2-คะแนน-มี-iot--1) |
+| 4.6 | Git Branch Strategy | 1 | [07 §3](07-testing-git.md#3-git-branch-strategy-1-คะแนน) |
+| 4.6 | ความสมบูรณ์ทั้งระบบ | 3 | [07 §4](07-testing-git.md#4-ความสมบูรณ์ของระบบ-3-คะแนน-มี-iot--2) |
+
+### ส่วนที่ 5 การนำเสนอ (10) → [08-presentation.md](08-presentation.md)
+
+### ความแตกต่างเมื่อแข่งแบบ "มี IoT"
+- **ตัดออก**: ACL Management, กัน Loop (ส่วน 1) · DNS 2 ข้อ, sudo, compose HTTPS (ส่วน 2) · ข้อ pipeline ใน 4.6 สองข้อ
+- **คะแนนเปลี่ยน**: IP ครบ 3 VLAN เหลือ 1 · E2E เหลือ 1 · ความสมบูรณ์เหลือ 2
+- **เพิ่ม**: ส่วนที่ 3 IoT (10) · "แสดงข้อมูลตามสิทธิ์ผู้ใช้แต่ละระดับ" (1) ใน 4.6
+- ถึงข้อไหนจะไม่มีคะแนน ก็ **ทำไว้ด้วย** ถ้าระบบต้องพึ่งมัน (เช่น DNS ทำให้ HTTPS ด้วยโดเมนใช้ได้)
+
+## สมมติฐานที่คู่มือนี้ใช้ (เปลี่ยนได้)
+| เรื่อง | ค่าที่ใช้ | เหตุผล |
+|---|---|---|
+| Router | MikroTik hAP (RouterOS v7) | เว็บ vecskill แนะนำ, ทำ NAT/DHCP ง่าย |
+| L3 Switch | Cisco Catalyst (คำสั่ง IOS) + หมายเหตุสำหรับ Cisco C1300/CBS350 | คำว่า Standard/Extended ACL ในเกณฑ์เป็นศัพท์ของ Cisco IOS |
+| Virtualization | Proxmox VE 8 | ฟรี มี GUI บนเว็บ ตั้ง VM ให้เปิดเองตอนบูตได้ |
+| Linux | Ubuntu Server 24.04 LTS | |
+| Frontend | Nuxt 3 + Vuetify + Pinia + Axios | ตรงกับ Template ที่กรรมการเตรียมให้ (ข้อ 3.4.2.7) |
+| Backend | Node.js 20 + Express + mysql2 + MariaDB | ตรงกับ Template ข้อ 3.4.2.6 |
+| ระบบตัวอย่าง | **ระบบแจ้งซ่อม** (admin / technician / user) | ใช้ฝึก — วันจริงเปลี่ยนตามโจทย์ แต่โครงสร้างเหมือนเดิม |

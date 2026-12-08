@@ -1,0 +1,143 @@
+# 00 — การเตรียม Hardware, Software และแผนการแข่ง
+
+## 1. Hardware ที่ทีมต้องนำมาเอง (ข้อ 3.4.1)
+
+| # | อุปกรณ์ | สเปค / รุ่นที่แนะนำ | ใช้ทำอะไร |
+|---|---|---|---|
+| 1 | **Router** | MikroTik hAP ax² / hAP ac² (RouterOS v7) | ต่อกับเครือข่ายกรรมการ (WAN), ทำ **NAT**, เป็น **DHCP Server ตัวเดียว** ของทีม |
+| 2 | **L3 Switch** | ต้องเป็นรุ่นที่ทำ **ip routing** ได้ เช่น Catalyst 3560-CX, 9200, **Cisco C1300-8T**, CBS350-8T (รุ่น L2 ล้วน เช่น Catalyst 1000 / 2960-L ใช้ไม่ได้) | VLAN, **Inter-VLAN Routing**, DHCP Relay, **DHCP Snooping**, ACL, STP |
+| 3 | **Access Point** | AP อะไรก็ได้ที่ตั้งเป็นโหมด AP (Bridge) ได้ เช่น TP-Link EAP / MikroTik cAP | Wi-Fi ของ VLAN guest และให้ ESP32 ต่อ |
+| 4 | **เครื่องแม่ข่าย (VM Host)** | CPU 8 core+, **RAM ≥ 16 GB (แนะนำ 32 GB)**, SSD 500 GB, การ์ดแลน RJ-45 | ลง **Proxmox** แล้วสร้าง **GitLab VM (srv1)** และ **Production VM (srv2)** |
+| 5 | **โน้ตบุ๊ก/PC 1 เครื่อง + จอเสริม 1 จอ + Driver** | ส่งก่อน 12:00 วันแรก | เครื่องพัฒนาเครื่องที่ 3 (กรรมการให้มาอีก 2 เครื่อง) |
+| 6 | **ชุด IoT** | ESP32 DevKit + **BME280** (หรือ BMP280) + สาย jumper + สาย USB ที่ส่งข้อมูลได้ | ส่วนที่ 3 (ถ้ามีแข่ง IoT) |
+| 7 | สายแลน | Cat5e/Cat6 อย่างน้อย 8 เส้น (สำรองด้วย) | |
+| 8 | สาย Console | USB-to-RJ45 Console (Cisco) | ตั้งค่า Switch ครั้งแรก |
+
+> **ทำไม RAM ต้อง 16 GB ขึ้นไป**: GitLab ใช้ RAM ประมาณ 4–6 GB คนเดียว + Docker service อื่นบน srv1 + Production VM อีก 3–4 GB + Proxmox เอง 1–2 GB
+
+### การแบ่ง RAM/Disk ใน Proxmox (เครื่อง 16 GB)
+| VM | vCPU | RAM | Disk | บริการ |
+|---|---|---|---|---|
+| srv1 (gitlab) | 4 | 9 GB | 80 GB | DNS, Caddy, GitLab, Registry, GitLab Runner |
+| srv2 (prod) | 2 | 4 GB | 40 GB | MariaDB, Backend, Frontend (+ MQTT, Node-RED ถ้ามี IoT) |
+
+## 2. สิ่งที่กรรมการเตรียมให้ (ข้อ 3.4.2) — ไม่ต้องนำมาเอง
+- เครื่อง PC Windows ทีมละ 2 เครื่อง ที่ลง VSCode, Docker Desktop, Node.js ≥ 18, Draw.io (offline), HeidiSQL, DBeaver ไว้แล้ว
+- Registry Server ของกรรมการ (มี image: node, mysql/mariadb/postgres/mongo, nginx/httpd, caddy/NPM, technitium, mosquitto/emqx, node-red, gitlab, gitlab-runner, grafana/prometheus, curl/busybox, registry, joxit/docker-registry-ui)
+- Template Node.js (express, cors, dotenv, jsonwebtoken, express-validator, multer, express-fileupload)
+- Template Vue (vuetify, @mdi/font, axios, jwt-decode, nuxt, pinia, vue-router)
+- แพ็กเกจทดสอบ: Vitest / Supertest / Jest / Playwright / Cypress
+
+## 3. Software ที่ต้องซ้อมให้คล่อง (ติดตั้งในเครื่องซ้อมที่บ้าน/วิทยาลัย)
+
+| กลุ่ม | โปรแกรม | ใช้ทำอะไร |
+|---|---|---|
+| Network | **WinBox** (MikroTik), **PuTTY / MobaXterm / Tera Term** (Console + SSH) | ตั้ง Router/Switch |
+| Virtualization | **Proxmox VE 8.x ISO**, **Ubuntu Server 24.04 LTS ISO** | ลง host และ VM |
+| Remote | **OpenSSH** (มีใน Windows 10/11), MobaXterm | SSH เข้า VM |
+| Dev | VSCode + Extensions: ESLint, Prettier, DotENV, Thunder Client, Vue - Official, GitLens, Docker, YAML | เขียนโค้ด |
+| Runtime | **Node.js 20 LTS**, Git, Docker Desktop | |
+| DB | HeidiSQL / DBeaver | ดูข้อมูลใน MariaDB |
+| Design | **Draw.io Desktop** | Flowchart, Use Case, ER/Class, UI Mockup |
+| IoT | **Arduino IDE 2** + ESP32 board package + Library: `PubSubClient`, `Adafruit BME280`, `Adafruit Unified Sensor`, `ArduinoJson` | เขียนโค้ด ESP32 |
+| Test | MQTT Explorer | ทดสอบ pub/sub |
+
+### Docker image ที่ใช้ในคู่มือนี้ (ซ้อม pull ให้ครบ)
+```
+technitium/dns-server    caddy:2              gitlab/gitlab-ce
+registry:2               joxit/docker-registry-ui
+node:20-alpine           mariadb:11           phpmyadmin
+eclipse-mosquitto:2      nodered/node-red     mcr.microsoft.com/playwright (ถ้ารัน E2E ใน container)
+```
+
+## 4. ผัง IP และชื่อ (ค่าตัวอย่าง — วันจริงใช้ของกรรมการ)
+
+```
+                [ เครือข่ายกรรมการ 192.168.100.0/24 ]  GW/DNS 192.168.100.1
+                       │  Registry กรรมการ: registry.vecskill.ovec
+                ether1 │ 192.168.100.101 (WAN)
+                ┌──────┴───────┐
+                │ MikroTik hAP │  NAT + DHCP Server
+                └──────┬───────┘
+                ether2 │ 10.10.10.254/24  (อยู่ใน VLAN 10)
+                       │
+                 Gi1/0/8 (access VLAN10, DHCP trusted)
+       ┌───────────────┴───────────────────────────────┐
+       │        Cisco L3 Switch  (ip routing)          │
+       │  SVI: Vlan10 10.10.10.1  Vlan20 10.10.20.1    │
+       │       Vlan30 10.10.30.1                       │
+       └──┬─────────┬─────────┬─────────┬──────────────┘
+    Gi1/0/1│  Gi1/0/2-4│    Gi1/0/5│     Gi1/0/6-7
+   VLAN10  │   VLAN20  │    VLAN30 │     (ปิดไว้)
+  ┌────────┴──┐  PC Dev x3    AP (Wi-Fi guest) ── ESP32
+  │ Proxmox   │  (DHCP)
+  │ 10.10.10.10│
+  │  ├ srv1 10.10.10.11  (GitLab, DNS, Caddy, Registry, Runner)
+  │  └ srv2 10.10.10.12  (Production: DB, Backend, Frontend, MQTT)
+  └───────────┘
+```
+
+| VLAN | ชื่อ | Network | Gateway (SVI) | DHCP Range |
+|---|---|---|---|---|
+| 10 | SERVER | 10.10.10.0/24 | 10.10.10.1 | 10.10.10.100–199 (เครื่อง server ใช้ static) |
+| 20 | DEV | 10.10.20.0/24 | 10.10.20.1 | 10.10.20.100–199 |
+| 30 | GUEST | 10.10.30.0/24 | 10.10.30.1 | 10.10.30.100–199 |
+
+| ชื่อ | ค่า |
+|---|---|
+| Domain ของทีม | `team01.lab` |
+| DNS Server | 10.10.10.11 (Technitium บน srv1) |
+| Subdomain (ชี้ไป Caddy บน srv1 = 10.10.10.11) | `gitlab`, `registry`, `regui`, `dns`, `app` (frontend), `api` (backend), `nodered` |
+| User Linux | `devops`, `judge` (ตามที่กรรมการกำหนด) |
+| SSH Port | `2200` (ตามที่กรรมการกำหนด) |
+| GitLab SSH Port | `2222` |
+
+> **ทำไม MikroTik อยู่ใน VLAN 10**: เกณฑ์ข้อ 1.1 ให้มี VLAN server, dev, guest **เท่านั้น** — ถ้าทำ VLAN แยกสำหรับเชื่อม Router จะผิดเกณฑ์ จึงให้ Router อยู่ใน VLAN server แล้วให้ Switch ส่ง default route ไปหา 10.10.10.254
+
+## 5. แบ่งหน้าที่ 3 คน (ใช้ตอบข้อ "นำเสนอการทำงานร่วมกัน" ได้ด้วย)
+
+| คน | บทบาท | งานหลัก |
+|---|---|---|
+| **A — Infra/DevOps** | Network + Server | ส่วน 1 ทั้งหมด → Proxmox → srv1/srv2 → DNS → Docker → GitLab → Caddy → Registry → Runner → `.gitlab-ci.yml` → merge ขึ้น `main` |
+| **B — Backend** | Backend + DB | ER/Class Diagram → `schema.sql` → API Design README → Express API → Unit/Integration test → Dockerfile backend |
+| **C — Frontend** | Frontend + Design | Flowchart/Use Case → UI Mockup → Nuxt → E2E Playwright → (IoT: ESP32 + Node-RED + Web Dashboard) |
+
+## 6. แผน 2 ชั่วโมงแรกที่มีอินเทอร์เน็ต
+
+> หลักคิด: **ช่วงที่มีเน็ตให้ "ดาวน์โหลด" ทุกอย่าง ส่วนการ "ตั้งค่า" ทำทีหลังได้**
+
+| เวลา | A (Infra) | B (Backend) | C (Frontend) |
+|---|---|---|---|
+| 09:00–09:30 | ตั้ง MikroTik WAN + NAT ให้ทีมออกเน็ตได้ก่อน (§01-5) แล้วต่อ Switch แบบง่าย | สร้างโปรเจกต์ backend + `npm install` ครบทุกแพ็กเกจ | สร้างโปรเจกต์ Nuxt + `npm install` ครบ + `npx playwright install chromium` |
+| 09:30–10:30 | ลง Proxmox → สร้าง srv1/srv2 → ลง Ubuntu → `apt update && apt upgrade` → ลง Docker → `docker pull` image ทั้งหมด → ติดตั้ง `gitlab-runner` (apt) | `docker pull node:20-alpine mariadb:11` บนเครื่อง dev | (IoT) Arduino Library, Node-RED palette (`node-red-node-mysql`, `@flowfuse/node-red-dashboard`) |
+| 10:30–11:00 | ตรวจว่าโหลดครบ: `docker images` | `npm ci` ซ้ำเช็คว่า lock file ใช้ได้ | สำรอง |
+
+**รายการ npm ที่ต้องลงในช่วงนี้**
+```bash
+# backend
+npm i express cors dotenv jsonwebtoken express-validator multer mysql2
+npm i -D vitest supertest
+
+# frontend (ถ้า template ไม่มี)
+npm i vuetify vite-plugin-vuetify @mdi/font pinia @pinia/nuxt axios jwt-decode chart.js
+npm i -D @playwright/test vitest
+npx playwright install chromium
+```
+
+## 7. แผนเวลา 7 ชั่วโมง (09:00–16:00)
+
+| เวลา | เป้าหมายที่ต้องเสร็จ (Checkpoint) |
+|---|---|
+| 10:30 | ออกเน็ตได้ทุก VLAN, VM 2 เครื่องบูตได้, image/package โหลดครบ |
+| 12:00 | ส่วนที่ 1 ครบ (รวม ACL), GitLab เข้าเว็บได้, DB + API login ใช้ได้, Flowchart + UI Mockup เสร็จ |
+| 13:30 | Caddy HTTPS ทุกโดเมน, Registry, Runner register แล้ว, CRUD + upload ครบ |
+| 15:00 | Pipeline 4 stage ผ่านเขียวทั้งหมด, Frontend ครบทุกข้อ, test ผ่าน |
+| 15:30 | E2E ผ่าน, README/API Design ครบ, **หยุดเพิ่มฟีเจอร์** |
+| 15:30–16:00 | ไล่ Checklist ทุกข้อ (README §ตารางจับคู่) ทดสอบซ้ำ ไม่แก้อะไรที่เสี่ยงพัง |
+
+## 8. แผนการซ้อม (แนะนำ 4–6 สัปดาห์)
+1. **สัปดาห์ 1–2**: แต่ละคนซ้อมส่วนของตัวเองตามคู่มือ จนทำได้โดยไม่เปิดคู่มือ
+2. **สัปดาห์ 3**: ซ้อมรวมทีมครั้งแรก จับเวลา 7 ชม. จดว่าติดตรงไหน
+3. **สัปดาห์ 4–5**: ซ้อมรวม 2–3 รอบ เปลี่ยนโจทย์ระบบ (เช่น ระบบยืมคืน, ระบบประเมิน) เพื่อฝึกปรับ
+4. **สัปดาห์ 6**: ซ้อมนำเสนอ 30 นาที + ตอบคำถาม
+5. ทุกครั้งที่ซ้อม ให้ **ล้างเครื่องใหม่หมด** (reset Switch: `write erase` + `delete flash:vlan.dat` + `reload`, MikroTik: `/system reset-configuration`) เพื่อให้เหมือนวันจริง
