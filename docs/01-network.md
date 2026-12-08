@@ -1,6 +1,9 @@
 # 01 — ส่วนที่ 1 Network (ไม่มี IoT 13 คะแนน / มี IoT 10 คะแนน)
 
-> 📌 ไฟล์นี้ใช้กับ **MikroTik Router + Cisco L3 Switch** — ถ้าทีมใช้ **MikroTik ทั้ง Router และ Switch** ให้ไปที่ [01b-network-mikrotik-winbox.md](01b-network-mikrotik-winbox.md) ซึ่งบอกเมนู WinBox ทุกขั้นตอน (ส่วนเมนู WinBox ของคำสั่งฝั่ง MikroTik ในไฟล์นี้ก็ดูจาก 01b ได้)
+> 📌 ไฟล์นี้ใช้กับ **MikroTik Router + Cisco L3 Switch** — ถ้าทีมใช้ **MikroTik ทั้ง Router และ Switch** ให้ไปที่ [01b-network-mikrotik-winbox.md](01b-network-mikrotik-winbox.md)
+>
+> ทุกขั้นที่ทำบน **MikroTik** มี 2 แบบที่ได้ผลเหมือนกัน: **🖱 WinBox** (เมนู → หน้าต่าง → ช่องที่กรอก) และ **⌨ Terminal** (WinBox → New Terminal) · ขั้นที่ทำบน **Cisco Switch** ต้องใช้ CLI ผ่าน Console/SSH เท่านั้น (WinBox ใช้กับ Cisco ไม่ได้)
+> ปุ่มที่ใช้บ่อยใน WinBox: **➕** = เพิ่ม · **✔/✖** = เปิด/ปิด · **Apply** = บันทึกแต่ยังไม่ปิด · **OK** = บันทึกแล้วปิด · **Safe Mode** (มุมซ้ายบน) = ถ้าหลุดการเชื่อมต่อ ค่าที่แก้จะย้อนกลับเอง
 
 ผู้รับผิดชอบ: **A (Infra)** · ผัง IP ดู [00-preparation.md §4](00-preparation.md#4-ผัง-ip-และชื่อ-ค่าตัวอย่าง--วันจริงใช้ของกรรมการ)
 
@@ -11,8 +14,21 @@
 ## 1. เตรียมอุปกรณ์ (ทำก่อน ไม่มีคะแนนแต่จำเป็น)
 
 ### 1.1 MikroTik — ล้างค่าและตั้งพื้นฐาน
-เปิด **WinBox** → แท็บ Neighbors → เชื่อมต่อด้วย **MAC Address** (ใช้ได้แม้ยังไม่มี IP) → เปิด **New Terminal**
+**เชื่อมต่อ**: เปิด **WinBox** → แท็บ **Neighbors** → กด **Refresh** → คลิก **MAC Address** ของ Router (ใช้ได้แม้ยังไม่มี IP) → Login `admin` → **Connect**
 
+**🖱 WinBox**
+| ขั้น | เมนู → ทำอะไร |
+|---|---|
+| 1. ล้างค่า | **System → Reset Configuration** → ✅ No Default Configuration · ✅ Do Not Backup → **Reset Configuration** → เครื่องรีบูต แล้วต่อด้วย MAC ใหม่ |
+| 2. ตั้งชื่อ | **System → Identity** → Identity: `R-TEAM01` → OK |
+| 3. รหัสผ่าน | **System → Users** → ดับเบิลคลิก `admin` → **Password...** → ใส่ `Admin@1234` 2 ช่อง → OK |
+| 4. IP ขา WAN | **IP → Addresses** → ➕ Address: `192.168.100.101/24` · Interface: `ether1` · Comment (ปุ่ม Comment): `WAN` → OK |
+| 5. IP ขา Switch | **IP → Addresses** → ➕ Address: `10.10.10.254/24` · Interface: `ether2` → OK |
+| 6. Default route | **IP → Routes** → ➕ Dst. Address: `0.0.0.0/0` · Gateway: `192.168.100.1` → OK |
+| 7. DNS ของ Router | **IP → DNS** → Servers: `192.168.100.1` → OK |
+| (ถ้ากรรมการแจก DHCP ฝั่ง WAN) | ข้ามข้อ 4 และ 6 → **IP → DHCP Client** → ➕ Interface: `ether1` → OK (Status ต้องเป็น `bound`) |
+
+**⌨ Terminal**
 ```routeros
 # ล้างค่าทั้งหมดแบบไม่มี default config (เครื่องจะรีบูต แล้วต่อด้วย MAC ใหม่)
 /system reset-configuration no-defaults=yes skip-backup=yes
@@ -27,7 +43,7 @@
 ```
 > ถ้ากรรมการแจก IP ฝั่ง WAN ด้วย DHCP ให้ใช้ `/ip dhcp-client add interface=ether1 disabled=no` แทน 2 บรรทัด (address + route)
 
-ตรวจสอบ:
+ตรวจสอบ: 🖱 **IP → Addresses** (เห็น 2 รายการ) · **Tools → Ping** → Ping To: `192.168.100.1` → **Start** (ต้องมี time ตอบกลับ ไม่ใช่ timeout)
 ```routeros
 /ip address print        # ต้องเห็น IP ทั้ง 2 ขา
 /ping 192.168.100.1 count=3
@@ -63,6 +79,8 @@ line console 0
 ## 2. ข้อ 1.1 VLAN Configuration (1 คะแนน)
 
 **เกณฑ์**: มี VLAN **server, dev, guest เท่านั้น** และ **ไม่ใช้ Default VLAN (VLAN 1)** — VLAN ละ 0.33
+
+> ⌨ ข้อนี้ทำบน **Cisco Switch** (CLI) ทั้งหมด — ฝั่ง MikroTik ไม่ต้องตั้ง VLAN เพราะ ether2 เป็นพอร์ตธรรมดาที่อยู่ใน VLAN 10 · ถ้าใช้ MikroTik เป็น Switch ดู [01b §3](01b-network-mikrotik-winbox.md#3-ข้อ-11-vlan-configuration-1-คะแนน)
 
 ```cisco
 vlan 10
@@ -148,6 +166,16 @@ ip route 0.0.0.0 0.0.0.0 10.10.10.254
 ```
 
 ฝั่ง **MikroTik** ต้องรู้เส้นทางกลับไปหา VLAN 20/30 (เพราะ MikroTik รู้จักแค่ 10.10.10.0/24):
+
+**🖱 WinBox**: **IP → Routes** → ➕
+| Dst. Address | Gateway | Comment |
+|---|---|---|
+| `10.10.20.0/24` | `10.10.10.1` | TO-DEV |
+| `10.10.30.0/24` | `10.10.10.1` | TO-GUEST |
+
+ตรวจ: ในหน้าต่าง Routes ทั้ง 2 เส้นต้องมีแฟล็ก **A** (Active) — ถ้าเป็นสีน้ำเงิน/ไม่ active แปลว่า ping 10.10.10.1 ไม่ถึง (ตรวจสายและ VLAN ของพอร์ต Gi1/0/8)
+
+**⌨ Terminal**
 ```routeros
 /ip route add dst-address=10.10.20.0/24 gateway=10.10.10.1 comment=TO-DEV
 /ip route add dst-address=10.10.30.0/24 gateway=10.10.10.1 comment=TO-GUEST
@@ -181,6 +209,31 @@ tracert 10.10.10.11  :: ดูว่าผ่าน 10.10.20.1
 - VLAN 20/30: broadcast ข้าม VLAN ไม่ได้ → Switch ทำ **DHCP Relay** (`ip helper-address`) แปลงเป็น unicast ส่งให้ MikroTik โดยใส่ IP ของ SVI (giaddr) ไว้ MikroTik จะเลือก pool ตาม giaddr
 
 ### 4.1 MikroTik — DHCP Server 3 เครือข่าย
+
+**🖱 WinBox — ขั้นที่ 1 สร้าง Pool**: **IP → Pool** → ➕ ทีละรายการ
+| Name | Addresses |
+|---|---|
+| `pool-server` | `10.10.10.100-10.10.10.199` |
+| `pool-dev` | `10.10.20.100-10.10.20.199` |
+| `pool-guest` | `10.10.30.100-10.10.30.199` |
+
+**🖱 ขั้นที่ 2 สร้าง DHCP Server**: **IP → DHCP Server** → แท็บ **DHCP** → ➕ ทีละรายการ
+| Name | Interface | **Relay** | Lease Time | Address Pool |
+|---|---|---|---|---|
+| `dhcp-server` | ether2 | (ว่าง — รับ broadcast ตรง) | `08:00:00` | pool-server |
+| `dhcp-dev` | ether2 | **`10.10.20.1`** | `08:00:00` | pool-dev |
+| `dhcp-guest` | ether2 | **`10.10.30.1`** | `01:00:00` | pool-guest |
+> ช่อง **Relay** = IP ของ SVI บน Switch ที่ส่ง DHCP มาให้ (giaddr) — MikroTik ใช้ค่านี้เลือกว่าจะแจกจาก pool ไหน · ⚠️ **อย่าใช้ปุ่ม DHCP Setup** ในไฟล์นี้ เพราะ wizard ไม่มีช่อง Relay
+> หลังกด OK ถ้ารายการเป็นสีเทา (disabled) ให้เลือกแล้วกด ✔
+
+**🖱 ขั้นที่ 3 ค่าที่แจกให้ลูกข่าย**: **IP → DHCP Server** → แท็บ **Networks** → ➕ ทีละรายการ
+| Address | Gateway | DNS Servers | Domain |
+|---|---|---|---|
+| `10.10.10.0/24` | `10.10.10.1` | `192.168.100.1` | `team01.lab` |
+| `10.10.20.0/24` | `10.10.20.1` | `192.168.100.1` | `team01.lab` |
+| `10.10.30.0/24` | `10.10.30.1` | `192.168.100.1` | `team01.lab` |
+
+**⌨ Terminal**
 ```routeros
 # Pool ของแต่ละ VLAN
 /ip pool add name=pool-server ranges=10.10.10.100-10.10.10.199
@@ -198,16 +251,20 @@ tracert 10.10.10.11  :: ดูว่าผ่าน 10.10.20.1
 /ip dhcp-server network add address=10.10.30.0/24 gateway=10.10.30.1 dns-server=192.168.100.1 domain=team01.lab
 ```
 > ตอนแรกแจก DNS เป็นของกรรมการ (192.168.100.1) ไปก่อน — **เมื่อ Technitium บน srv1 ใช้ได้แล้ว** ([02 §3](02-server-devops.md#3-ข้อ-22-ต่อ-dns-server-technitium-บน-docker-2-คะแนน)) ให้เปลี่ยนเป็น DNS ของทีม:
+> 🖱 **IP → DHCP Server → Networks** → ดับเบิลคลิกทีละรายการ → DNS Servers: `10.10.10.11` → OK (ทั้ง 3 รายการ)
 > ```routeros
 > /ip dhcp-server network set [find] dns-server=10.10.10.11
 > ```
 
 (ตัวเลือก) จอง IP ให้เครื่อง Admin เพื่อใช้กับ ACL Management (§6.4):
+- 🖱 **IP → DHCP Server** → แท็บ **Leases** → คลิกขวาที่เครื่อง Admin (ดูจาก Host Name/MAC) → **Make Static** → ดับเบิลคลิกรายการนั้น → Address: `10.10.20.100` → OK → ที่เครื่อง Admin สั่ง `ipconfig /release` แล้ว `ipconfig /renew`
+- หรือ ➕ ในแท็บ Leases → Address: `10.10.20.100` · MAC Address: ของเครื่อง Admin · Server: `dhcp-dev` → OK
 ```routeros
 /ip dhcp-server lease add server=dhcp-dev address=10.10.20.100 mac-address=AA:BB:CC:DD:EE:FF comment=ADMIN-PC
 ```
 
 ### 4.2 Switch — DHCP Relay
+⌨ ทำบน Cisco Switch (CLI)
 ```cisco
 interface vlan 20
  ip helper-address 10.10.10.254     ! ส่งต่อ DHCP ไปหา MikroTik
@@ -217,6 +274,8 @@ interface vlan 30
 ```
 
 ### 4.3 Switch — DHCP Snooping (ยอมรับ DHCP Server เฉพาะพอร์ตที่กำหนด)
+⌨ ทำบน Cisco Switch (CLI) — ถ้าใช้ MikroTik เป็น Switch ดู [01b §5.3](01b-network-mikrotik-winbox.md#53-dhcp-snooping-บน-switch-ยอมรับ-dhcp-server-เฉพาะพอร์ตที่กำหนด)
+
 **หลักการ**: เมื่อเปิด snooping ทุกพอร์ตจะเป็น **untrusted** — ถ้ามี DHCP Offer/Ack (ข้อความจากฝั่ง server) เข้ามาทางพอร์ต untrusted จะถูกทิ้ง กันคนเอา Router บ้านมาเสียบแล้วแจก IP มั่ว (Rogue DHCP) เราจึง **trust เฉพาะพอร์ตที่ต่อไป MikroTik**
 
 ```cisco
@@ -234,6 +293,7 @@ interface GigabitEthernet1/0/8
 show ip dhcp snooping            ! ต้องเห็น VLAN 10,20,30 และ Gi1/0/8 = trusted yes
 show ip dhcp snooping binding    ! ตาราง MAC–IP–พอร์ต ของเครื่องที่ได้ IP
 ```
+🖱 **IP → DHCP Server → แท็บ Leases** → ต้องเห็นเครื่องจากทั้ง 3 เครือข่าย (คอลัมน์ Server = dhcp-server / dhcp-dev / dhcp-guest, Status = `bound`)
 ```routeros
 /ip dhcp-server lease print      # เห็นเครื่องได้ IP จากทั้ง 3 pool
 ```
@@ -252,6 +312,13 @@ ipconfig /all        :: ดู IP, Gateway, DNS Servers, DHCP Server = 10.10.10.
 **เกณฑ์**: NAT ได้**ทุก VLAN** เพื่อติดต่อเครือข่ายภายนอก/เครื่องกรรมการ
 
 **หลักการ**: เครื่องใน 10.10.x.x เป็น private IP — MikroTik แปลง source IP เป็น IP ขา WAN (masquerade) ก่อนส่งออก
+
+**🖱 WinBox**: **IP → Firewall** → แท็บ **NAT** → ➕
+- แท็บ **General**: Chain: `srcnat` · Src. Address: `10.10.0.0/16` · Out. Interface: `ether1`
+- แท็บ **Action**: Action: `masquerade`
+- ปุ่ม **Comment**: `NAT ALL VLAN` → OK
+
+**⌨ Terminal**
 ```routeros
 /ip firewall nat add chain=srcnat src-address=10.10.0.0/16 out-interface=ether1 action=masquerade comment="NAT ALL VLAN"
 ```
@@ -262,6 +329,7 @@ ipconfig /all        :: ดู IP, Gateway, DNS Servers, DHCP Server = 10.10.10.
 ping 192.168.100.1                      :: เครื่องกรรมการ
 curl -k https://registry.vecskill.ovec/v2/_catalog   :: Registry กรรมการ (ชื่อตามที่กรรมการให้)
 ```
+🖱 **IP → Firewall → แท็บ NAT** → คอลัมน์ **Bytes / Packets** ต้องเพิ่มขึ้นขณะ ping · **IP → Firewall → แท็บ Connections** → เห็นรายการที่ Src. Address เป็น 10.10.20.x / 10.10.30.x
 ```routeros
 /ip firewall nat print stats     # ตัวนับ packets/bytes ต้องขึ้น
 /ip firewall connection print where src-address~"10.10.30"   # เห็น connection จาก guest
@@ -283,6 +351,8 @@ curl -k https://registry.vecskill.ovec/v2/_catalog   :: Registry กรรมก
 | **DEV** | เฉพาะพอร์ตที่กำหนด (§6.3) | ✅ | ✅ | ✅ |
 | **GUEST** | เฉพาะ DNS, HTTPS, MQTT (§6.2) | ❌ (§6.1) | ✅ | ✅ |
 | **SERVER** | ✅ | ✅ | ✅ | ✅ |
+
+> ⌨ ACL ข้อ 6.1–6.3 ในไฟล์นี้ทำบน **Cisco Switch** เพราะการ route ข้าม VLAN เกิดที่ Switch (แพ็กเก็ต dev ↔ server ไม่ผ่าน MikroTik เลย กฎ firewall บน MikroTik จึงกันไม่ได้) · ถ้าใช้ MikroTik ทำ Inter-VLAN ดู ACL แบบ WinBox ใน [01b §7](01b-network-mikrotik-winbox.md#7-ข้อ-15-acl-ด้วย-firewall-filter-ไม่มี-iot-4-ข้อ--มี-iot-3-ข้อ)
 
 ### 6.1 Standard ACL — ควบคุมการสื่อสารภายในเครือข่าย (1)
 ห้าม guest เข้า VLAN dev
@@ -372,7 +442,13 @@ line vty 0 15
  exec-timeout 10 0
  exit
 ```
-**MikroTik**
+**MikroTik — 🖱 WinBox**
+1. **IP → Services** → ดับเบิลคลิก `winbox` → **Available From**: `10.10.10.0/24` → กด ▼ เพิ่มอีกบรรทัด `10.10.20.100` → OK
+2. ดับเบิลคลิก `ssh` → Available From เหมือนข้อ 1 → OK
+3. เลือก `telnet`, `ftp`, `www`, `api`, `api-ssl` (กด Ctrl ค้างแล้วคลิก) → กด ✖ (Disable)
+> ⚠️ ก่อนกด OK ตรวจว่าเครื่องที่ใช้อยู่มี IP อยู่ในรายการ ไม่งั้น WinBox หลุดทันที (เปิด **Safe Mode** ไว้ก่อน)
+
+**MikroTik — ⌨ Terminal**
 ```routeros
 /ip service set winbox address=10.10.10.0/24,10.10.20.100/32
 /ip service set ssh    address=10.10.10.0/24,10.10.20.100/32
@@ -391,6 +467,8 @@ show running-config | section line vty
 ---
 
 ## 7. การป้องกัน Loop บน Switch (1, เฉพาะแบบไม่มี IoT)
+
+> ⌨ ข้อนี้ทำบน **Cisco Switch** (CLI) — ถ้าใช้ MikroTik เป็น Switch ดู [01b §8](01b-network-mikrotik-winbox.md#8-การป้องกัน-loop-บน-switch-1-เฉพาะแบบไม่มี-iot)
 
 **หลักการ**: ใช้ **Rapid PVST+** (STP แบบเร็ว) ตัดเส้นทางวนซ้ำ + **PortFast** ให้พอร์ตปลายทางขึ้นทันที + **BPDU Guard** ถ้ามีคนเอาสวิตช์/สายวนมาเสียบพอร์ตปลายทาง พอร์ตจะถูกปิด (err-disabled)
 
@@ -421,7 +499,9 @@ show interfaces status err-disabled           ! หลังทดสอบเ�
 end
 copy running-config startup-config     ! หรือ write memory
 ```
-MikroTik บันทึกอัตโนมัติ — สำรองไว้ด้วย `/export file=team01-backup`
+MikroTik บันทึกทุกการเปลี่ยนแปลงอัตโนมัติ (ไม่ต้องกด save) — สำรองไว้ดังนี้
+- 🖱 **Files** → ปุ่ม **Backup** → Name: `team01-backup` → Backup (ได้ไฟล์ `.backup` คืนค่าด้วยปุ่ม Restore)
+- 🖱 **New Terminal** → พิมพ์ `/export file=team01-config` → ได้ไฟล์ `.rsc` ใน **Files** (อ่านได้ ใช้ให้กรรมการดูค่าทั้งหมด) · ลากไฟล์จากหน้าต่าง Files มาวางบน Desktop เพื่อเก็บไว้
 
 ---
 
@@ -448,4 +528,4 @@ MikroTik บันทึกอัตโนมัติ — สำรองไว
 - [ ] ออกไปหาเครื่องกรรมการได้จากทุก VLAN (NAT)
 - [ ] ACL 10 / GUEST-IN / DEV-TO-SERVER / MGMT-ONLY ทดสอบได้ตามที่เขียน
 - [ ] `show spanning-tree summary` เป็น rapid-pvst + bpduguard
-- [ ] `write memory` แล้ว
+- [ ] Cisco: `write memory` แล้ว · MikroTik: Backup / export แล้ว
