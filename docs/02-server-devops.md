@@ -653,7 +653,7 @@ FROM node:20-alpine AS base
 WORKDIR /app
 COPY package*.json ./
 
-# ---------- test: มี devDependencies (vitest, supertest) ใช้ใน stage test ของ pipeline ----------
+# ---------- test: มี devDependencies (jest, supertest) ใช้ใน stage test ของ pipeline ----------
 FROM base AS test
 RUN npm ci
 COPY . .

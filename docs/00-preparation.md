@@ -116,11 +116,11 @@ eclipse-mosquitto:2      nodered/node-red     mcr.microsoft.com/playwright (ถ�
 ```bash
 # backend
 npm i express cors dotenv jsonwebtoken express-validator multer mysql2
-npm i -D vitest supertest
+npm i -D jest supertest
 
 # frontend (ถ้า template ไม่มี)
 npm i vuetify vite-plugin-vuetify @mdi/font pinia @pinia/nuxt axios jwt-decode chart.js
-npm i -D @playwright/test vitest
+npm i -D @playwright/test
 npx playwright install chromium
 ```
 

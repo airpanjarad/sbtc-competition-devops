@@ -1,0 +1,8 @@
+node_modules/
+uploads/
+.env
+coverage/
+.nuxt/
+.output/
+test-results/
+playwright-report/

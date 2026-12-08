@@ -468,10 +468,12 @@ Base URL: `https://api.team01.lab` · ข้อมูลรับส่งเป
 | DELETE | `/api/users/:id` | admin | path: `id` | ลบผู้ใช้ |
 | GET | `/api/categories` | ทุก role | – | รายการหมวด |
 | POST | `/api/categories` | admin | body: `name` | เพิ่มหมวด |
+| PUT | `/api/categories/:id` | admin | path: `id` · body: `name` | แก้ไขหมวด |
+| DELETE | `/api/categories/:id` | admin | path: `id` | ลบหมวด (409 ถ้ามีคำขอใช้อยู่) |
 | GET | `/api/requests` | ทุก role* | query: `search`, `status`, `category_id`, `page`, `limit` | รายการคำขอ (*admin เห็นทั้งหมด, technician เห็นงานตัวเอง, user เห็นคำขอตัวเอง) |
 | GET | `/api/requests/:id` | ทุก role* | path: `id` | รายละเอียด + ไฟล์แนบ |
 | POST | `/api/requests` | user, admin | multipart: `title`, `description`, `category_id`, `file?` | แจ้งซ่อม + แนบไฟล์ |
-| PUT | `/api/requests/:id` | เจ้าของ (pending), admin | path: `id` · body: `title`, `description`, `category_id` | แก้ไขคำขอ |
+| PUT | `/api/requests/:id` | เจ้าของ (pending), admin | path: `id` · multipart: `title`, `description`, `category_id`, `file?` (ส่งไฟล์ = แทนที่ไฟล์แนบเดิม) | แก้ไขคำขอ |
 | PATCH | `/api/requests/:id/status` | technician (ของตัวเอง), admin | body: `status` | เปลี่ยนสถานะ |
 | PATCH | `/api/requests/:id/assign` | admin | body: `technician_id` | มอบหมายช่าง |
 | DELETE | `/api/requests/:id` | เจ้าของ (pending), admin | path: `id` | ลบคำขอ |
