@@ -2,7 +2,7 @@
 
 > 📌 ไฟล์นี้ใช้กับ **MikroTik Router + Cisco L3 Switch** — ถ้าทีมใช้ **MikroTik ทั้ง Router และ Switch** ให้ไปที่ [01b-network-mikrotik-winbox.md](01b-network-mikrotik-winbox.md)
 >
-> ทุกขั้นที่ทำบน **MikroTik** มี 2 แบบที่ได้ผลเหมือนกัน: **🖱 WinBox** (เมนู → หน้าต่าง → ช่องที่กรอก) และ **⌨ Terminal** (WinBox → New Terminal) · ขั้นที่ทำบน **Cisco Switch** ต้องใช้ CLI ผ่าน Console/SSH เท่านั้น (WinBox ใช้กับ Cisco ไม่ได้)
+> ทุกขั้นที่ทำบน **MikroTik** มี 3 แบบที่ได้ผลเหมือนกัน (เลือกแบบใดแบบหนึ่ง): **🖱 WinBox** (เมนู → หน้าต่าง → ช่องที่กรอก) · **🌐 Web GUI (WebFig)** ผ่านเบราว์เซอร์ · **⌨ Terminal** (WinBox → New Terminal หรือปุ่ม Terminal ใน WebFig) · ขั้นที่ทำบน **Cisco Switch** ต้องใช้ CLI ผ่าน Console/SSH เท่านั้น (WinBox ใช้กับ Cisco ไม่ได้)
 > ปุ่มที่ใช้บ่อยใน WinBox: **➕** = เพิ่ม · **✔/✖** = เปิด/ปิด · **Apply** = บันทึกแต่ยังไม่ปิด · **OK** = บันทึกแล้วปิด · **Safe Mode** (มุมซ้ายบน) = ถ้าหลุดการเชื่อมต่อ ค่าที่แก้จะย้อนกลับเอง
 
 ผู้รับผิดชอบ: **A (Infra)** · ผัง IP ดู [00-preparation.md §4](00-preparation.md#4-ผัง-ip-และชื่อ-ค่าตัวอย่าง--วันจริงใช้ของกรรมการ)
@@ -28,6 +28,27 @@
 | 7. DNS ของ Router | **IP → DNS** → Servers: `192.168.100.1` → OK |
 | (ถ้ากรรมการแจก DHCP ฝั่ง WAN) | ข้ามข้อ 4 และ 6 → **IP → DHCP Client** → ➕ Interface: `ether1` → OK (Status ต้องเป็น `bound`) |
 
+**🌐 Web GUI (WebFig)**
+
+WebFig เข้าผ่าน `http://<IP ของ Router>` จึง **ต้องมี IP ก่อน** — หลัง Reset แบบ No Default Configuration เครื่องจะไม่มี IP เลย ทำแบบนี้:
+| ขั้น | ทำอะไร |
+|---|---|
+| 1. เข้าครั้งแรก (ค่าโรงงาน) | ต่อสายโน้ตบุ๊กเข้า **ether2** → โน้ตบุ๊กได้ IP `192.168.88.x` อัตโนมัติ → เปิดเบราว์เซอร์ `http://192.168.88.1` → Login `admin` (รหัสว่าง หรือดูสติกเกอร์ใต้เครื่อง) → กดปุ่ม **WebFig** มุมขวาบน (ถ้าเปิดมาเป็นหน้า Quick Set) |
+| 2. ล้างค่า | **System → Reset Configuration** → ✅ No Default Configuration · ✅ Do Not Backup → **Reset Configuration** → เครื่องรีบูตและ**หลุดการเชื่อมต่อ** (ไม่มี IP แล้ว) |
+| 3. ใส่ IP แรก (ทำครั้งเดียว) | ตอนนี้ไม่มี IP ให้เข้าเว็บ → ใช้ **WinBox ต่อด้วย MAC** แล้วทำเฉพาะ **IP → Addresses → ➕ `10.10.10.254/24` Interface `ether2`** (หรือข้ามข้อ 2 ไปเลยถ้าเครื่องเพิ่งแกะกล่อง แล้วลบค่า default ทีหลัง — ไม่แนะนำ เพราะ default firewall/bridge จะรบกวน) |
+| 4. ตั้ง IP โน้ตบุ๊กชั่วคราว | Windows: Settings → Network → Ethernet → IP assignment **Manual** → IP `10.10.10.50` · Mask `255.255.255.0` · Gateway `10.10.10.254` (เสียบ ether2 ตรง หรือเสียบพอร์ต VLAN 10 ของ Switch) |
+| 5. เข้า WebFig | เปิด `http://10.10.10.254` → Login `admin` → ทำขั้นที่เหลือด้านล่างผ่านเว็บได้ทั้งหมด (หลังทำ DHCP เสร็จให้เปลี่ยนโน้ตบุ๊กกลับเป็น DHCP) |
+
+ขั้นที่เหลือของ §1.1 ใน WebFig (เมนูด้านซ้ายเหมือน WinBox · ปุ่ม **Add New** = ➕ · กด **OK** เพื่อบันทึก):
+| ขั้น | เมนู → ทำอะไร |
+|---|---|
+| ตั้งชื่อ | **System → Identity** → Identity: `R-TEAM01` → **Apply** |
+| รหัสผ่าน | **System → Password** (บางเวอร์ชันอยู่ที่ **System → Users** → คลิก `admin` → ช่อง Password) → Old Password ว่าง · New/Confirm `Admin@1234` → **Change** |
+| IP ขา WAN | **IP → Addresses** → **Add New** → Address: `192.168.100.101/24` · Interface: `ether1` → **OK** |
+| Default route | **IP → Routes** → **Add New** → Dst. Address: `0.0.0.0/0` · Gateway: `192.168.100.1` → **OK** |
+| DNS ของ Router | **IP → DNS** → Servers: `192.168.100.1` → **Apply** |
+| (WAN แบบ DHCP) | **IP → DHCP Client** → **Add New** → Interface: `ether1` → **OK** |
+
 **⌨ Terminal**
 ```routeros
 # ล้างค่าทั้งหมดแบบไม่มี default config (เครื่องจะรีบูต แล้วต่อด้วย MAC ใหม่)
@@ -44,6 +65,7 @@
 > ถ้ากรรมการแจก IP ฝั่ง WAN ด้วย DHCP ให้ใช้ `/ip dhcp-client add interface=ether1 disabled=no` แทน 2 บรรทัด (address + route)
 
 ตรวจสอบ: 🖱 **IP → Addresses** (เห็น 2 รายการ) · **Tools → Ping** → Ping To: `192.168.100.1` → **Start** (ต้องมี time ตอบกลับ ไม่ใช่ timeout)
+🌐 WebFig: **IP → Addresses** · **Tools → Ping** → Address: `192.168.100.1` → **Start** (ดูผลในตารางด้านล่าง กด **Stop** เมื่อพอ)
 ```routeros
 /ip address print        # ต้องเห็น IP ทั้ง 2 ขา
 /ping 192.168.100.1 count=3
@@ -175,6 +197,8 @@ ip route 0.0.0.0 0.0.0.0 10.10.10.254
 
 ตรวจ: ในหน้าต่าง Routes ทั้ง 2 เส้นต้องมีแฟล็ก **A** (Active) — ถ้าเป็นสีน้ำเงิน/ไม่ active แปลว่า ping 10.10.10.1 ไม่ถึง (ตรวจสายและ VLAN ของพอร์ต Gi1/0/8)
 
+**🌐 WebFig**: **IP → Routes** → **Add New** → Dst. Address: `10.10.20.0/24` · Gateway: `10.10.10.1` · Comment: `TO-DEV` → **OK** → ทำซ้ำกับ `10.10.30.0/24` (Comment `TO-GUEST`) · ตรวจคอลัมน์แรกของรายการต้องมีตัว **A**
+
 **⌨ Terminal**
 ```routeros
 /ip route add dst-address=10.10.20.0/24 gateway=10.10.10.1 comment=TO-DEV
@@ -233,6 +257,13 @@ tracert 10.10.10.11  :: ดูว่าผ่าน 10.10.20.1
 | `10.10.20.0/24` | `10.10.20.1` | `192.168.100.1` | `team01.lab` |
 | `10.10.30.0/24` | `10.10.30.1` | `192.168.100.1` | `team01.lab` |
 
+**🌐 WebFig** (ใช้ค่าในตาราง 3 ตารางด้านบนชุดเดียวกัน)
+1. **IP → Pool** → **Add New** → Name: `pool-server` · Addresses: `10.10.10.100-10.10.10.199` → **OK** (ทำซ้ำ `pool-dev`, `pool-guest`)
+2. **IP → DHCP Server** → แท็บ **DHCP** (แถบแท็บด้านบนของหน้า) → **Add New** → Name: `dhcp-dev` · Interface: `ether2` · **Relay: `10.10.20.1`** · Lease Time: `08:00:00` · Address Pool: `pool-dev` → **OK** (ทำซ้ำ `dhcp-server` ไม่ใส่ Relay และ `dhcp-guest` Relay `10.10.30.1`)
+3. รายการที่ขึ้นตัว **X** หรือสีเทา = ปิดอยู่ → คลิกรายการ → กด **Enable** (ปุ่มด้านบนฟอร์ม)
+4. **IP → DHCP Server** → แท็บ **Networks** → **Add New** → Address: `10.10.20.0/24` · Gateway: `10.10.20.1` · DNS Servers: `192.168.100.1` · Domain: `team01.lab` → **OK** (ทำครบ 3 เครือข่าย)
+> ⚠️ WebFig มีปุ่ม **DHCP Setup** เหมือนกัน — **ห้ามใช้** เพราะไม่มีช่อง Relay
+
 **⌨ Terminal**
 ```routeros
 # Pool ของแต่ละ VLAN
@@ -252,6 +283,7 @@ tracert 10.10.10.11  :: ดูว่าผ่าน 10.10.20.1
 ```
 > ตอนแรกแจก DNS เป็นของกรรมการ (192.168.100.1) ไปก่อน — **เมื่อ Technitium บน srv1 ใช้ได้แล้ว** ([02 §3](02-server-devops.md#3-ข้อ-22-ต่อ-dns-server-technitium-บน-docker-2-คะแนน)) ให้เปลี่ยนเป็น DNS ของทีม:
 > 🖱 **IP → DHCP Server → Networks** → ดับเบิลคลิกทีละรายการ → DNS Servers: `10.10.10.11` → OK (ทั้ง 3 รายการ)
+> 🌐 WebFig: **IP → DHCP Server → แท็บ Networks** → คลิกรายการ → DNS Servers: `10.10.10.11` → **OK** (ทั้ง 3 รายการ)
 > ```routeros
 > /ip dhcp-server network set [find] dns-server=10.10.10.11
 > ```
@@ -259,6 +291,7 @@ tracert 10.10.10.11  :: ดูว่าผ่าน 10.10.20.1
 (ตัวเลือก) จอง IP ให้เครื่อง Admin เพื่อใช้กับ ACL Management (§6.4):
 - 🖱 **IP → DHCP Server** → แท็บ **Leases** → คลิกขวาที่เครื่อง Admin (ดูจาก Host Name/MAC) → **Make Static** → ดับเบิลคลิกรายการนั้น → Address: `10.10.20.100` → OK → ที่เครื่อง Admin สั่ง `ipconfig /release` แล้ว `ipconfig /renew`
 - หรือ ➕ ในแท็บ Leases → Address: `10.10.20.100` · MAC Address: ของเครื่อง Admin · Server: `dhcp-dev` → OK
+- 🌐 WebFig: **IP → DHCP Server → แท็บ Leases** → คลิกรายการเครื่อง Admin → ปุ่ม **Make Static** → คลิกอีกครั้ง → Address: `10.10.20.100` → **OK** (หรือ **Add New** แล้วกรอก Address / MAC Address / Server เหมือนด้านบน)
 ```routeros
 /ip dhcp-server lease add server=dhcp-dev address=10.10.20.100 mac-address=AA:BB:CC:DD:EE:FF comment=ADMIN-PC
 ```
@@ -293,7 +326,7 @@ interface GigabitEthernet1/0/8
 show ip dhcp snooping            ! ต้องเห็น VLAN 10,20,30 และ Gi1/0/8 = trusted yes
 show ip dhcp snooping binding    ! ตาราง MAC–IP–พอร์ต ของเครื่องที่ได้ IP
 ```
-🖱 **IP → DHCP Server → แท็บ Leases** → ต้องเห็นเครื่องจากทั้ง 3 เครือข่าย (คอลัมน์ Server = dhcp-server / dhcp-dev / dhcp-guest, Status = `bound`)
+🖱 / 🌐 **IP → DHCP Server → แท็บ Leases** (เมนูเดียวกันทั้ง WinBox และ WebFig) → ต้องเห็นเครื่องจากทั้ง 3 เครือข่าย (คอลัมน์ Server = dhcp-server / dhcp-dev / dhcp-guest, Status = `bound`)
 ```routeros
 /ip dhcp-server lease print      # เห็นเครื่องได้ IP จากทั้ง 3 pool
 ```
@@ -318,6 +351,11 @@ ipconfig /all        :: ดู IP, Gateway, DNS Servers, DHCP Server = 10.10.10.
 - แท็บ **Action**: Action: `masquerade`
 - ปุ่ม **Comment**: `NAT ALL VLAN` → OK
 
+**🌐 WebFig**: **IP → Firewall** → แท็บ **NAT** → **Add New** → ฟอร์มยาวหน้าเดียว (หัวข้อ General / Advanced / Extra / Action เรียงลงมา):
+- หัวข้อ **General**: Chain: `srcnat` · Src. Address: `10.10.0.0/16` · Out. Interface: `ether1`
+- เลื่อนลงไปหัวข้อ **Action**: Action: `masquerade`
+- ช่อง Comment (ด้านบนสุดของฟอร์ม): `NAT ALL VLAN` → **OK**
+
 **⌨ Terminal**
 ```routeros
 /ip firewall nat add chain=srcnat src-address=10.10.0.0/16 out-interface=ether1 action=masquerade comment="NAT ALL VLAN"
@@ -329,7 +367,7 @@ ipconfig /all        :: ดู IP, Gateway, DNS Servers, DHCP Server = 10.10.10.
 ping 192.168.100.1                      :: เครื่องกรรมการ
 curl -k https://registry.vecskill.ovec/v2/_catalog   :: Registry กรรมการ (ชื่อตามที่กรรมการให้)
 ```
-🖱 **IP → Firewall → แท็บ NAT** → คอลัมน์ **Bytes / Packets** ต้องเพิ่มขึ้นขณะ ping · **IP → Firewall → แท็บ Connections** → เห็นรายการที่ Src. Address เป็น 10.10.20.x / 10.10.30.x
+🖱 / 🌐 **IP → Firewall → แท็บ NAT** → คอลัมน์ **Bytes / Packets** ต้องเพิ่มขึ้นขณะ ping (WebFig กด F5/รีเฟรชหน้าเพื่ออัปเดตตัวเลข) · **IP → Firewall → แท็บ Connections** → เห็นรายการที่ Src. Address เป็น 10.10.20.x / 10.10.30.x
 ```routeros
 /ip firewall nat print stats     # ตัวนับ packets/bytes ต้องขึ้น
 /ip firewall connection print where src-address~"10.10.30"   # เห็น connection จาก guest
@@ -448,11 +486,18 @@ line vty 0 15
 3. เลือก `telnet`, `ftp`, `www`, `api`, `api-ssl` (กด Ctrl ค้างแล้วคลิก) → กด ✖ (Disable)
 > ⚠️ ก่อนกด OK ตรวจว่าเครื่องที่ใช้อยู่มี IP อยู่ในรายการ ไม่งั้น WinBox หลุดทันที (เปิด **Safe Mode** ไว้ก่อน)
 
+**MikroTik — 🌐 WebFig** (⚠️ ถ้าทีมตั้งค่าผ่าน WebFig **ห้ามปิด `www`** — `www` คือตัว WebFig เอง ปิดแล้วเข้าเว็บไม่ได้ทันที)
+1. **IP → Services** → คลิก `www` → **Available From**: `10.10.10.0/24` → กดปุ่ม ▼/➕ ข้างช่องเพื่อเพิ่มบรรทัด `10.10.20.100` → **OK**
+2. ทำแบบเดียวกันกับ `winbox` และ `ssh`
+3. คลิก `telnet` → **Disable** · ทำซ้ำกับ `ftp`, `api`, `api-ssl` (**เว้น `www` ไว้**)
+4. WebFig มี **Safe Mode** เช่นกัน (ปุ่มมุมขวาบน) — เปิดก่อนแก้ แล้วกดปิดเมื่อทดสอบว่าเข้าได้แล้ว
+
 **MikroTik — ⌨ Terminal**
 ```routeros
 /ip service set winbox address=10.10.10.0/24,10.10.20.100/32
 /ip service set ssh    address=10.10.10.0/24,10.10.20.100/32
-/ip service disable telnet,ftp,www,api,api-ssl
+/ip service disable telnet,ftp,www,api,api-ssl     # ถ้าใช้ WebFig: ตัด www ออก → disable telnet,ftp,api,api-ssl
+/ip service set www address=10.10.10.0/24,10.10.20.100/32   # (เฉพาะทีมที่ใช้ WebFig) จำกัดเว็บให้เข้าได้จากที่กำหนด
 /ip service print
 ```
 ทดสอบ: จากเครื่อง Admin `ssh admin@10.10.20.1` → ได้ · จากเครื่อง guest `ssh admin@10.10.30.1` → **Connection refused**
@@ -502,6 +547,7 @@ copy running-config startup-config     ! หรือ write memory
 MikroTik บันทึกทุกการเปลี่ยนแปลงอัตโนมัติ (ไม่ต้องกด save) — สำรองไว้ดังนี้
 - 🖱 **Files** → ปุ่ม **Backup** → Name: `team01-backup` → Backup (ได้ไฟล์ `.backup` คืนค่าด้วยปุ่ม Restore)
 - 🖱 **New Terminal** → พิมพ์ `/export file=team01-config` → ได้ไฟล์ `.rsc` ใน **Files** (อ่านได้ ใช้ให้กรรมการดูค่าทั้งหมด) · ลากไฟล์จากหน้าต่าง Files มาวางบน Desktop เพื่อเก็บไว้
+- 🌐 WebFig: **Files** → ปุ่ม **Backup** → Name: `team01-backup` → **Backup** · ปุ่ม **Terminal** (มุมขวาบน) → `/export file=team01-config` · ดาวน์โหลดไฟล์ได้จากหน้า **Files** (คลิกชื่อไฟล์ → **Download**)
 
 ---
 
