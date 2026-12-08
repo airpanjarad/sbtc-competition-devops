@@ -1,0 +1,618 @@
+[
+  {
+    "id": "tab_iot",
+    "type": "tab",
+    "label": "IoT BME280",
+    "disabled": false,
+    "info": "ESP32 -> MQTT -> Node-RED -> MariaDB + Dashboard"
+  },
+  {
+    "id": "cfg_mqtt_broker",
+    "type": "mqtt-broker",
+    "name": "Mosquitto (team01)",
+    "broker": "mosquitto",
+    "port": "1883",
+    "clientid": "nodered-team01",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "credentials": {
+      "user": "nodered",
+      "password": "Nodered@2569"
+    }
+  },
+  {
+    "id": "cfg_mysql_db",
+    "type": "MySQLdatabase",
+    "name": "repair_db",
+    "host": "db",
+    "port": "3306",
+    "db": "repair_db",
+    "tz": "+07:00",
+    "charset": "UTF8MB4",
+    "credentials": {
+      "user": "app",
+      "password": "App@Prod2569"
+    }
+  },
+  {
+    "id": "ui_base",
+    "type": "ui-base",
+    "name": "Team01 IoT",
+    "path": "/dashboard",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "headerContent": "page",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true,
+    "appIcon": ""
+  },
+  {
+    "id": "ui_theme",
+    "type": "ui-theme",
+    "name": "Default",
+    "colors": {
+      "surface": "#1565c0",
+      "primary": "#1565c0",
+      "bgPage": "#eeeeee",
+      "groupBg": "#ffffff",
+      "groupOutline": "#cccccc"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "4px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ui_page",
+    "type": "ui-page",
+    "name": "BME280",
+    "ui": "ui_base",
+    "path": "/iot",
+    "icon": "thermometer",
+    "layout": "grid",
+    "theme": "ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": 0,
+        "cols": 3
+      },
+      {
+        "name": "Tablet",
+        "px": 576,
+        "cols": 6
+      },
+      {
+        "name": "Small Desktop",
+        "px": 768,
+        "cols": 9
+      },
+      {
+        "name": "Desktop",
+        "px": 1024,
+        "cols": 12
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "grp_sensor",
+    "type": "ui-group",
+    "name": "ค่าจากเซนเซอร์",
+    "page": "ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "grp_ctrl",
+    "type": "ui-group",
+    "name": "ควบคุม ESP32",
+    "page": "ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "in_sensor",
+    "type": "mqtt in",
+    "z": "tab_iot",
+    "name": "sensor (JSON)",
+    "topic": "team01/sensor/bme280",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "cfg_mqtt_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 170,
+    "y": 100,
+    "wires": [
+      [
+        "fn_sql",
+        "chg_temp",
+        "chg_hum",
+        "sw_hot"
+      ]
+    ]
+  },
+  {
+    "id": "fn_sql",
+    "type": "function",
+    "z": "tab_iot",
+    "name": "to SQL",
+    "outputs": 1,
+    "x": 400,
+    "y": 60,
+    "wires": [
+      [
+        "mysql"
+      ]
+    ],
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "func": "// แปลง JSON จาก ESP32 เป็นคำสั่ง INSERT แบบใช้ ? (กัน SQL Injection)\nconst d = msg.payload;\nif (typeof d !== \"object\" || d.temp === undefined) {\n    node.warn(\"payload ไม่ถูกต้อง\");\n    return null;\n}\nmsg.topic = \"INSERT INTO sensor_logs (device_id, temperature, humidity, pressure, altitude) VALUES (?, ?, ?, ?, ?)\";\nmsg.payload = [d.device, d.temp, d.hum ?? null, d.pres, d.alt ?? null];\nreturn msg;"
+  },
+  {
+    "id": "mysql",
+    "type": "mysql",
+    "z": "tab_iot",
+    "name": "insert sensor_logs",
+    "mydb": "cfg_mysql_db",
+    "x": 600,
+    "y": 60,
+    "wires": [
+      [
+        "dbg"
+      ]
+    ]
+  },
+  {
+    "id": "dbg",
+    "type": "debug",
+    "z": "tab_iot",
+    "name": "db result",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload",
+    "statusType": "auto",
+    "x": 800,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "chg_temp",
+    "type": "change",
+    "z": "tab_iot",
+    "name": "temp",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.temp",
+        "tot": "msg"
+      },
+      {
+        "t": "set",
+        "p": "topic",
+        "pt": "msg",
+        "to": "อุณหภูมิ (°C)",
+        "tot": "str"
+      }
+    ],
+    "x": 400,
+    "y": 120,
+    "wires": [
+      [
+        "g_temp",
+        "chart"
+      ]
+    ]
+  },
+  {
+    "id": "chg_hum",
+    "type": "change",
+    "z": "tab_iot",
+    "name": "hum",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.hum",
+        "tot": "msg"
+      },
+      {
+        "t": "set",
+        "p": "topic",
+        "pt": "msg",
+        "to": "ความชื้น (%)",
+        "tot": "str"
+      }
+    ],
+    "x": 400,
+    "y": 160,
+    "wires": [
+      [
+        "g_hum",
+        "chart"
+      ]
+    ]
+  },
+  {
+    "id": "g_temp",
+    "type": "ui-gauge",
+    "z": "tab_iot",
+    "name": "",
+    "group": "grp_sensor",
+    "order": 1,
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "อุณหภูมิ",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#5cd65c"
+      },
+      {
+        "from": "30",
+        "color": "#ffc800"
+      },
+      {
+        "from": "35",
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 620,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "g_hum",
+    "type": "ui-gauge",
+    "z": "tab_iot",
+    "name": "",
+    "group": "grp_sensor",
+    "order": 2,
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "ความชื้น",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#ffc800"
+      },
+      {
+        "from": "40",
+        "color": "#5cd65c"
+      },
+      {
+        "from": "70",
+        "color": "#2196f3"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 620,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "chart",
+    "type": "ui-chart",
+    "z": "tab_iot",
+    "group": "grp_sensor",
+    "name": "",
+    "label": "กราฟ real-time",
+    "order": 3,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "",
+    "ymax": "",
+    "bins": 10,
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 4,
+    "showLegend": true,
+    "removeOlder": 1,
+    "removeOlderUnit": "3600",
+    "removeOlderPoints": "",
+    "colors": [
+      "#e53935",
+      "#1e88e5",
+      "#ff7f0e",
+      "#2ca02c",
+      "#a347e1",
+      "#d62728",
+      "#ff9896",
+      "#9467bd",
+      "#c5b0d5"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": 6,
+    "height": 6,
+    "className": "",
+    "interpolation": "linear",
+    "x": 640,
+    "y": 200,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "sw_hot",
+    "type": "switch",
+    "z": "tab_iot",
+    "name": "temp > 35 ?",
+    "property": "payload.temp",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "gt",
+        "v": "35",
+        "vt": "num"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 1,
+    "x": 410,
+    "y": 240,
+    "wires": [
+      [
+        "chg_hot"
+      ]
+    ]
+  },
+  {
+    "id": "chg_hot",
+    "type": "change",
+    "z": "tab_iot",
+    "name": "ข้อความเตือน",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "\"⚠️ อุณหภูมิสูงเกิน 35°C (\" & payload.temp & \" °C)\"",
+        "tot": "jsonata"
+      }
+    ],
+    "x": 600,
+    "y": 240,
+    "wires": [
+      [
+        "notify"
+      ]
+    ]
+  },
+  {
+    "id": "notify",
+    "type": "ui-notification",
+    "z": "tab_iot",
+    "ui": "ui_base",
+    "position": "top right",
+    "colorDefault": true,
+    "color": "",
+    "displayTime": "3",
+    "showCountdown": true,
+    "outputs": 1,
+    "allowDismiss": true,
+    "dismissText": "ปิด",
+    "allowConfirm": false,
+    "confirmText": "ยืนยัน",
+    "raw": false,
+    "className": "",
+    "name": "แจ้งเตือน",
+    "x": 820,
+    "y": 280,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "sw_led",
+    "type": "ui-switch",
+    "z": "tab_iot",
+    "name": "",
+    "label": "LED บน ESP32",
+    "group": "grp_ctrl",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "decouple": true,
+    "topic": "team01/cmd/led",
+    "topicType": "str",
+    "style": "",
+    "className": "",
+    "layout": "row-spread",
+    "clickableArea": "switch",
+    "onvalue": "ON",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "OFF",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "x": 170,
+    "y": 340,
+    "wires": [
+      [
+        "out_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "out_cmd",
+    "type": "mqtt out",
+    "z": "tab_iot",
+    "name": "cmd/led",
+    "topic": "team01/cmd/led",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "cfg_mqtt_broker",
+    "x": 400,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "in_status",
+    "type": "mqtt in",
+    "z": "tab_iot",
+    "name": "status/led",
+    "topic": "team01/status/led",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "cfg_mqtt_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 170,
+    "y": 400,
+    "wires": [
+      [
+        "chg_ack",
+        "txt_led",
+        "sw_led"
+      ]
+    ]
+  },
+  {
+    "id": "chg_ack",
+    "type": "change",
+    "z": "tab_iot",
+    "name": "ข้อความยืนยัน",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "\"✅ ESP32 ตอบสนองแล้ว: LED = \" & payload",
+        "tot": "jsonata"
+      }
+    ],
+    "x": 420,
+    "y": 400,
+    "wires": [
+      [
+        "notify"
+      ]
+    ]
+  },
+  {
+    "id": "txt_led",
+    "type": "ui-text",
+    "z": "tab_iot",
+    "group": "grp_ctrl",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "name": "",
+    "label": "สถานะ LED",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 410,
+    "y": 440,
+    "wires": []
+  }
+]

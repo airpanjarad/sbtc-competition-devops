@@ -35,6 +35,7 @@
 | `backend/` Express + JWT + Upload + Jest | unit test ผ่าน 6/6 · ทดสอบ route ทั้ง 7 กลุ่มด้วยฐานข้อมูลจำลองผ่านแล้ว · integration test 8 ข้อต้องรันกับ MariaDB จริง (ใน pipeline) |
 | `frontend/` Nuxt + Vuetify + Pinia | `nuxt build` ผ่าน · E2E Playwright 3/3 ผ่านบน Chromium (ต่อกับ API จำลอง) |
 | `db/schema.sql`, `docker-compose.yml`, `deploy/docker-compose.prod.yml`, `.gitlab-ci.yml` | YAML ถูกต้อง · ยังไม่ได้รันบน GitLab Runner/Docker จริง → ให้ทดสอบตอนซ้อมรวม |
+| `iot/` Mosquitto + Node-RED flow + ESP32 sketch | flow deploy เข้า Node-RED 4 + Dashboard 2.0 ผ่าน · config Mosquitto ตรงกับคู่มือ · โค้ด ESP32 ยังไม่ได้ compile กับบอร์ดจริง |
 | `README.md` | API Design ตามข้อ 4.4 |
 
 ```bash

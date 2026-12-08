@@ -311,6 +311,7 @@ CREATE TABLE sensor_logs (
 ```
 
 ### 4.2 Flow ใน Node-RED: MQTT → MariaDB
+> **ทางลัดสำหรับซ้อม**: flow สำเร็จรูปของ §4 + §5.1 อยู่ที่ [`examples/repair-system/iot/nodered/flows.json`](../examples/repair-system/iot/nodered/flows.json) (deploy เข้า Node-RED 4 + Dashboard 2.0 ผ่านแล้ว) → ☰ → **Import** → เลือกไฟล์ → **Deploy** · ใช้ดูว่าต่อ node อย่างไร แล้ว **ซ้อมลากเองให้ได้** เพราะวันแข่งเอาไฟล์เข้าไปไม่ได้
 ```
 [mqtt in: team01/sensor/bme280 (parsed JSON)] → [function: to SQL] → [mysql: repair_db] → [debug]
 ```

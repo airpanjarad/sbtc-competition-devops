@@ -1,0 +1,13 @@
+# ESP32: ส่งค่าเซนเซอร์และสถานะ, รับคำสั่ง
+user esp32
+topic write team01/sensor/#
+topic write team01/status/#
+topic read  team01/cmd/#
+
+# Node-RED: ทำได้ทุกอย่างใต้ team01/
+user nodered
+topic readwrite team01/#
+
+# tester (MQTT Explorer): อ่านอย่างเดียว
+user tester
+topic read team01/#
