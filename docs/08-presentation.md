@@ -19,9 +19,10 @@
 | 2–5 | การวางแผนและแบ่งงาน (Kanban/Planka) | A | บอร์ดงาน, timeline 7 ชม., branch strategy |
 | 5–10 | Network: VLAN, DHCP+Snooping, NAT, ACL, STP | A | WinBox/CLI จริง + ทดสอบ ping ที่ถูกบล็อก |
 | 10–14 | Server & DevOps: Proxmox, DNS, Caddy HTTPS, GitLab, Registry | A | เปิดหน้าเว็บผ่านโดเมนจริง |
-| 14–18 | ออกแบบ: Flowchart, Use Case, ER/Class, UI Mockup, API README | B, C | ไฟล์ Draw.io |
-| 18–23 | สาธิตระบบจริง (สคริปต์ 07 §4) + Backend/Frontend ที่เด่น | B, C | Production `https://app.team01.lab` |
-| 23–26 | CI/CD สด: แก้โค้ด → push → 4 stage → deploy · Test (Unit/Integration/E2E) | A, C | GitLab Pipelines, `npx playwright test --headed` |
+| 14–17 | ออกแบบ: Flowchart, Use Case, ER/Class, UI Mockup, API README | B, C | ไฟล์ Draw.io |
+| 17–21 | สาธิตระบบจริง (สคริปต์ 07 §4) + Backend/Frontend ที่เด่น | B, C | Production `https://app.team01.lab` |
+| 21–24 | **IoT**: ESP32 → MQTT (Auth/ACL) → Node-RED → DB · กดสวิตช์ LED บน Node-RED Dashboard → ไฟติด + แจ้งเตือน · Web Dashboard 5 แบบ | B, C | ESP32 จริง, `https://nodered.team01.lab/dashboard`, `/iot/cards` |
+| 24–26 | CI/CD สด: แก้โค้ด → push → 4 stage → deploy · Test (Unit/Integration/E2E) | A, C | GitLab Pipelines, `npx playwright test --headed` |
 | 26–27 | สรุป ปัญหาที่เจอและวิธีแก้ ขอบคุณ | ทุกคน | |
 
 > **ทุกคนต้องได้พูด** (เกณฑ์ "การทำงานร่วมกัน") · ซ้อมจับเวลาจริงอย่างน้อย 3 รอบ · ตั้ง timer ให้คนหนึ่งดูเวลา
@@ -66,6 +67,16 @@
 | Validate ฝั่ง frontend แล้วทำไมต้องทำ backend อีก | frontend เพื่อ UX (รู้เร็ว) แต่ถูกข้ามได้ (ยิง API ตรง) backend คือด่านจริง |
 | แบ่งหน้าแบบ server-side ดีอย่างไร | ไม่โหลดข้อมูลทั้งหมดมา เร็วและประหยัดเมื่อข้อมูลเยอะ ส่ง page/limit ไป API |
 | จัดการ token หมดอายุ | axios interceptor จับ 401 → logout → พาไปหน้า login พร้อมแจ้งเตือน |
+
+### IoT
+| คำถาม | แนวคำตอบ |
+|---|---|
+| MQTT ทำงานอย่างไร | แบบ publish/subscribe ผ่าน Broker (Mosquitto) — ผู้ส่งกับผู้รับไม่ต้องรู้จักกัน คุยผ่าน topic |
+| QoS 0/1/2 ต่างกันอย่างไร | 0 ส่งครั้งเดียวไม่ยืนยัน · 1 อย่างน้อยหนึ่งครั้ง (อาจซ้ำ) · 2 ครั้งเดียวแน่นอน (ช้าสุด) |
+| ป้องกัน MQTT อย่างไร | `allow_anonymous false` + password_file (hash) + acl_file จำกัด topic ต่อ user + ACL เครือข่ายเปิดเฉพาะ 1883 จาก guest |
+| retained message คืออะไร | broker เก็บข้อความล่าสุดของ topic ไว้ ผู้ subscribe ใหม่ได้ทันที (ใช้กับสถานะ LED) |
+| ถ้า ESP32 หลุด Wi-Fi/Broker | ใน `loop()` ตรวจและ reconnect อัตโนมัติ (`connectWiFi`, `connectMQTT`) · `rc=5` คือ user/pass/ACL ผิด |
+| ข้อมูลจาก ESP32 ไปถึงหน้าเว็บได้อย่างไร | ESP32 pub JSON → Node-RED sub → function สร้าง INSERT แบบ `?` → MariaDB → Backend `/api/sensors/*` → Nuxt ดึงทุก 5 วินาทีแสดงด้วย Chart.js |
 
 ### DevOps / Network / แนวทางแก้ปัญหา
 | คำถาม | แนวคำตอบ |

@@ -1,6 +1,6 @@
 # 03 — ส่วนที่ 3 IoT: MQTT, Node-RED, ESP32, Dashboard (มี IoT 10 คะแนน)
 
-> ทำเฉพาะเมื่อกรรมการประกาศว่าแข่ง IoT · ผู้รับผิดชอบ: **C** (ESP32, Node-RED, Web Dashboard) + **B** (API ของ sensor)
+> ✅ **ปีนี้แข่ง IoT** · ผู้รับผิดชอบ: **B** (Mosquitto, ESP32, Node-RED flow + Dashboard, API `/api/sensors`) + **C** (Web Dashboard 5 แบบ) · A เพิ่ม `nodered.team01.lab` ใน Caddy และเปิด ACL ให้ ESP32 (guest) → srv2:1883
 
 ภาพรวม:
 ```

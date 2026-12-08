@@ -3,6 +3,9 @@
 ใช้ไฟล์นี้เมื่อ **Router และ Switch เป็น MikroTik** (เช่น Router hAP + Switch CRS3xx ที่รัน RouterOS v7)
 ถ้า Switch เป็น Cisco ให้ใช้ [01-network.md](01-network.md) และดูเมนู WinBox ของฝั่ง Router จากไฟล์นี้ได้
 
+> ✅ **ทีมนี้ใช้ไฟล์นี้** และแข่ง **แบบมี IoT** → ส่วนที่ 1 = **10 คะแนน**: VLAN 1 · IP ครบ 3 VLAN 1 · Routing 1 · DHCP + Snooping 3 · NAT 1 · ACL 3 ข้อ (7.1–7.3) — ข้อ 7.4 กับ 8 ไม่มีคะแนนในแบบ IoT แต่ทำไว้ด้วย
+> ESP32 ต่อ Wi-Fi ของ VLAN guest → กฎข้อ 7.2 เปิด guest → `10.10.10.12:1883` (MQTT) ไว้แล้ว
+
 ทุกขั้นตอนเขียนไว้ 2 แบบที่ได้ผลเหมือนกัน:
 - **🖱 WinBox**: เมนู → หน้าต่าง → ปุ่ม/ช่องที่ต้องกรอก
 - **⌨ Terminal**: คำสั่งที่พิมพ์ใน WinBox → **New Terminal** (เร็วกว่า เหมาะกับการซ้อมให้จำได้)
