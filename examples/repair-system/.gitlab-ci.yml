@@ -1,0 +1,81 @@
+# ===== 4 stages ตามเกณฑ์: build -> test -> push -> deploy =====
+stages:
+  - build
+  - test
+  - push
+  - deploy
+
+variables:
+  REGISTRY: registry.team01.lab
+  BACKEND_IMAGE: $REGISTRY/team01/backend
+  FRONTEND_IMAGE: $REGISTRY/team01/frontend
+  TAG: $CI_COMMIT_SHORT_SHA          # tag image ด้วย commit (ย้อนเวอร์ชันได้)
+  DEPLOY_HOST: 10.10.10.12
+  DEPLOY_PORT: "2200"
+  DEPLOY_USER: devops
+  DEPLOY_DIR: /opt/app
+
+default:
+  tags: [shell]                       # ส่งงานไปที่ runner tag shell
+
+# ---------- 1) BUILD: สร้าง Docker image ----------
+build:
+  stage: build
+  script:
+    - docker build --target test -t backend-test:$TAG ./backend
+    - docker build --target prod -t $BACKEND_IMAGE:$TAG ./backend
+    - docker build -t $FRONTEND_IMAGE:$TAG ./frontend
+    - docker images | grep -E "backend|frontend"
+
+# ---------- 2) TEST: unit + integration test กับ DB จริงชั่วคราว ----------
+test:
+  stage: test
+  variables:
+    NET: ci-net-$CI_PIPELINE_ID
+    DB: ci-db-$CI_PIPELINE_ID
+  script:
+    - docker network create $NET
+    - >
+      docker run -d --name $DB --network $NET
+      -e MARIADB_ROOT_PASSWORD=test -e MARIADB_DATABASE=repair_test
+      -v "$CI_PROJECT_DIR/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro"
+      mariadb:11
+    - |
+      for i in $(seq 1 40); do
+        docker run --rm --network $NET mariadb:11 mariadb-admin ping -h $DB -uroot -ptest --silent && break
+        echo "waiting for database... ($i)"; sleep 3
+      done
+    - >
+      docker run --rm --network $NET
+      -e DB_HOST=$DB -e DB_USER=root -e DB_PASSWORD=test -e DB_NAME=repair_test
+      -e JWT_SECRET=ci-secret
+      backend-test:$TAG npm test
+  after_script:                       # ลบของชั่วคราวเสมอ แม้ test ล้ม
+    - docker rm -f ci-db-$CI_PIPELINE_ID || true
+    - docker network rm ci-net-$CI_PIPELINE_ID || true
+
+# ---------- 3) PUSH: ส่ง image ขึ้น Registry ของทีม ----------
+push:
+  stage: push
+  script:
+    - docker push $BACKEND_IMAGE:$TAG
+    - docker push $FRONTEND_IMAGE:$TAG
+    - docker tag $BACKEND_IMAGE:$TAG $BACKEND_IMAGE:latest
+    - docker tag $FRONTEND_IMAGE:$TAG $FRONTEND_IMAGE:latest
+    - docker push $BACKEND_IMAGE:latest
+    - docker push $FRONTEND_IMAGE:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH    # เฉพาะ main
+
+# ---------- 4) DEPLOY: ขึ้น Production (srv2) ----------
+deploy:
+  stage: deploy
+  environment:
+    name: production
+    url: https://app.team01.lab
+  script:
+    - scp -P $DEPLOY_PORT deploy/docker-compose.prod.yml $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/docker-compose.yml
+    - scp -P $DEPLOY_PORT db/schema.sql $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/schema.sql
+    - ssh -p $DEPLOY_PORT $DEPLOY_USER@$DEPLOY_HOST "cd $DEPLOY_DIR && TAG=$TAG docker compose pull && TAG=$TAG docker compose up -d && docker compose ps"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

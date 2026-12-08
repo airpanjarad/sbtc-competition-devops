@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  backend:
+    image: registry.team01.lab/team01/backend:${TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+    ports: ["7000:7000"]
+    volumes:
+      - uploads:/app/uploads                 # ไฟล์ที่อัปโหลดไม่หายเมื่อ deploy ใหม่
+    depends_on:
+      db: { condition: service_healthy }     # รอ DB พร้อมก่อน
+  frontend:
+    image: registry.team01.lab/team01/frontend:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NUXT_PUBLIC_API_BASE: https://api.team01.lab
+    ports: ["3000:3000"]
+    depends_on: [backend]
+volumes:
+  db_data:
+  uploads:
+networks:
+  default:
+    name: appnet                             # network กลางที่ stack IoT (03) ใช้ร่วม เพื่อให้ Node-RED เรียก db ได้
+    external: true                           # สร้างเองครั้งเดียว (ด้านล่าง) ทั้ง 2 stack จะได้ไม่แย่งกันเป็นเจ้าของ
