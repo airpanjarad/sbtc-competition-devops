@@ -20,9 +20,24 @@
 | [03-iot.md](03-iot.md) | ส่วนที่ 3: MQTT, Node-RED, ESP32, DB Logging, Dashboard | 0 / 10 |
 | [04-software-design.md](04-software-design.md) | 4.1–4.4: Flowchart, Use Case, DB + Class Diagram, UI Mockup, API Design | 20 / 20 |
 | [05-backend.md](05-backend.md) | 4.5: Backend Express API (JWT, Upload, Error handling) | 10 / 10 |
-| [06-frontend.md](06-frontend.md) | 4.6: Frontend Nuxt 3 + Vuetify | ส่วนหนึ่งของ 23 / 20 |
+| [06-frontend.md](06-frontend.md) | 4.6: Frontend Nuxt + Vuetify | ส่วนหนึ่งของ 23 / 20 |
 | [07-testing-git.md](07-testing-git.md) | 4.6 (ต่อ): Unit/Integration/E2E Test, Branch Strategy, ความสมบูรณ์ | ส่วนหนึ่งของ 23 / 20 |
 | [08-presentation.md](08-presentation.md) | ส่วนที่ 5: การนำเสนอ + คำถามที่น่าจะเจอ | 10 / 10 |
+
+### โค้ดตัวอย่างสำหรับซ้อม: [`examples/repair-system/`](../examples/repair-system/)
+โปรเจกต์ "ระบบแจ้งซ่อม" ครบทั้ง repo ตามที่คู่มืออธิบาย — ใช้ซ้อมพิมพ์ตาม แล้วลองเปลี่ยนโจทย์
+| โฟลเดอร์/ไฟล์ | สถานะการทดสอบ |
+|---|---|
+| `backend/` Express + JWT + Upload + Jest | unit test ผ่าน 6/6 · ทดสอบ route ทั้ง 7 กลุ่มด้วยฐานข้อมูลจำลองผ่านแล้ว · integration test 8 ข้อต้องรันกับ MariaDB จริง (ใน pipeline) |
+| `frontend/` Nuxt + Vuetify + Pinia | `nuxt build` ผ่าน · E2E Playwright 3/3 ผ่านบน Chromium (ต่อกับ API จำลอง) |
+| `db/schema.sql`, `docker-compose.yml`, `deploy/docker-compose.prod.yml`, `.gitlab-ci.yml` | YAML ถูกต้อง · ยังไม่ได้รันบน GitLab Runner/Docker จริง → ให้ทดสอบตอนซ้อมรวม |
+| `README.md` | API Design ตามข้อ 4.4 |
+
+```bash
+cd examples/repair-system
+docker compose up -d --build      # db + phpMyAdmin + backend + frontend
+# เปิด http://localhost:3000  (admin / tech1 / user1 รหัส 12345678)
+```
 
 ## ตารางจับคู่: ข้อคะแนน → หัวข้อในคู่มือ (แบบไม่มี IoT = 100 คะแนน)
 
@@ -85,6 +100,6 @@
 | L3 Switch | มี 2 แบบ: Cisco Catalyst (ไฟล์ 01) หรือ MikroTik CRS3xx (ไฟล์ 01b) | เลือกตามอุปกรณ์ที่ทีมมี |
 | Virtualization | Proxmox VE 8 | ฟรี มี GUI บนเว็บ ตั้ง VM ให้เปิดเองตอนบูตได้ |
 | Linux | Ubuntu Server 24.04 LTS | |
-| Frontend | Nuxt 3 + Vuetify + Pinia + Axios | ตรงกับ Template ที่กรรมการเตรียมให้ (ข้อ 3.4.2.7) |
-| Backend | Node.js 20 + Express + mysql2 + MariaDB | ตรงกับ Template ข้อ 3.4.2.6 |
+| Frontend | Nuxt (3 หรือ 4) + Vuetify 3 + Pinia + Axios | ตรงกับ Template ที่กรรมการเตรียมให้ (ข้อ 3.4.2.7) |
+| Backend | Node.js 20 + Express + mysql2 + MariaDB + Jest | ตรงกับ Template ข้อ 3.4.2.6 |
 | ระบบตัวอย่าง | **ระบบแจ้งซ่อม** (admin / technician / user) | ใช้ฝึก — วันจริงเปลี่ยนตามโจทย์ แต่โครงสร้างเหมือนเดิม |

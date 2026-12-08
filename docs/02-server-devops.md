@@ -679,7 +679,7 @@ coverage
 ```
 > **ทำไม `COPY package*.json` ก่อน `COPY . .`**: Docker cache เป็นชั้น ๆ — ถ้า package.json ไม่เปลี่ยน ชั้น `npm ci` จะใช้ cache เดิม build เร็วขึ้นมาก และ **ทำงานได้แม้ไม่มีอินเทอร์เน็ต** (ดู §10.7)
 
-### 8.2 `frontend/Dockerfile` (Nuxt 3)
+### 8.2 `frontend/Dockerfile` (Nuxt)
 ```dockerfile
 FROM node:20-alpine AS build
 WORKDIR /app
@@ -867,7 +867,7 @@ srv2$ docker pull registry.team01.lab/test/hello:1          # srv2 ต้อง 
 
 ---
 
-## 10. ข้อ 2.6–2.7 GitLab CI ครบ 4 Stage (4 คะแนน)
+## 10. ข้อ 2.6-2.7 GitLab CI ครบ 4 Stage (4 คะแนน)
 
 **เกณฑ์**
 - 2.6 สร้าง `.gitlab-ci.yml` มี stage ครบ **Build, Test, Push ขึ้น Registry ของตนเอง, Deploy ไป Server ของตนเอง** (1)
@@ -1048,7 +1048,7 @@ srv2$ curl -s localhost:7000/api/health          # {"status":"success",...}
 | deploy: `pull access denied` บน srv2 | srv2 ยังไม่เชื่อถือ CA / resolve `registry.team01.lab` ไม่ได้ (ตรวจ DNS ของ srv2) |
 | test: `ECONNREFUSED` | DB ยังไม่พร้อม — เพิ่มรอบรอ หรือดู `docker logs ci-db-...` |
 
-### 10.7 ⚠️ Pipeline กับช่วงที่ไม่มีอินเทอร์เน็ต
+### 10.7 Pipeline กับช่วงที่ไม่มีอินเทอร์เน็ต (สำคัญ)
 `npm ci` ใน Dockerfile ต้องโหลดแพ็กเกจ — หลังหมดเวลาเน็ตจะ build ไม่ได้ ถ้า:
 1. **กรรมการมี npm mirror** (เช่น Verdaccio) → ใส่ไฟล์ `.npmrc` ใน `backend/` และ `frontend/`: `registry=https://npm.vecskill.ovec/`
 2. **ไม่มี mirror** → ใช้ Docker layer cache: **ให้ pipeline build สำเร็จ 1 ครั้งระหว่างที่ยังมีเน็ต** หลังจากนั้นถ้า `package.json`/`package-lock.json` ไม่เปลี่ยน ชั้น `npm ci` จะใช้ cache บน srv1 ได้โดยไม่ต้องต่อเน็ต

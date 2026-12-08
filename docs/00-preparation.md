@@ -110,7 +110,9 @@ eclipse-mosquitto:2      nodered/node-red     mcr.microsoft.com/playwright (ถ�
 |---|---|---|---|
 | 09:00–09:30 | ตั้ง MikroTik WAN + NAT ให้ทีมออกเน็ตได้ก่อน (§01-5) แล้วต่อ Switch แบบง่าย | สร้างโปรเจกต์ backend + `npm install` ครบทุกแพ็กเกจ | สร้างโปรเจกต์ Nuxt + `npm install` ครบ + `npx playwright install chromium` |
 | 09:30–10:30 | ลง Proxmox → สร้าง srv1/srv2 → ลง Ubuntu → `apt update && apt upgrade` → ลง Docker → `docker pull` image ทั้งหมด → ติดตั้ง `gitlab-runner` (apt) | `docker pull node:20-alpine mariadb:11` บนเครื่อง dev | (IoT) Arduino Library, Node-RED palette (`node-red-node-mysql`, `@flowfuse/node-red-dashboard`) |
-| 10:30–11:00 | ตรวจว่าโหลดครบ: `docker images` | `npm ci` ซ้ำเช็คว่า lock file ใช้ได้ | สำรอง |
+| 10:30–11:00 | ตรวจว่าโหลดครบ: `docker images` · **ถ้า GitLab + Runner พร้อม ให้ push โครงโปรเจกต์ (package.json ครบแล้ว) แล้วให้ stage build รัน 1 ครั้ง** | push `backend/package.json` + `package-lock.json` ขึ้น GitLab | push `frontend/package.json` + `package-lock.json` |
+
+> ⚠️ **สำคัญ**: `npm ci` ใน Dockerfile ต้องใช้เน็ต — ถ้า pipeline ได้ build สำเร็จ 1 ครั้งในช่วงที่ยังมีเน็ต Docker จะ cache ชั้น `npm ci` ไว้บน srv1 ครั้งต่อไป build ได้โดยไม่ต้องต่อเน็ต (ตราบใดที่ไม่เปลี่ยน package.json) — รายละเอียด [02 §10.7](02-server-devops.md#107-pipeline-กับช่วงที่ไม่มีอินเทอร์เน็ต-สำคัญ) · ถ้าทำไม่ทัน ใช้สิทธิ์ขอเน็ต 20 นาทีตอนรัน pipeline ครั้งแรก
 
 **รายการ npm ที่ต้องลงในช่วงนี้**
 ```bash
