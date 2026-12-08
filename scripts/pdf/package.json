@@ -1,0 +1,13 @@
+{
+  "name": "docs-pdf",
+  "private": true,
+  "type": "module",
+  "description": "Build PDF versions of docs/*.md",
+  "scripts": {
+    "build": "node build-pdf.mjs"
+  },
+  "dependencies": {
+    "marked": "^18.0.0",
+    "playwright": "1.65.2"
+  }
+}

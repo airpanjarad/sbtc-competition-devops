@@ -28,6 +28,14 @@
 | [07-testing-git.md](07-testing-git.md) | 4.6 (ต่อ): Unit/Integration/E2E Test, Branch Strategy, ความสมบูรณ์ | ส่วนหนึ่งของ 23 / 20 |
 | [08-presentation.md](08-presentation.md) | ส่วนที่ 5: การนำเสนอ + คำถามที่น่าจะเจอ | 10 / 10 |
 
+### 📄 ฉบับ PDF (สำหรับพิมพ์/อ่านออฟไลน์): [`docs/pdf/`](pdf/)
+ทุกไฟล์ด้านบนมี PDF เนื้อหาเดียวกันครบ (README นี้ = `00-README.pdf`) · แผนภาพ Mermaid วาดเป็นรูป · ป้าย <kbd>คลิก</kbd> = ทำใน WinBox · <kbd>คำสั่ง</kbd> = Terminal
+แก้ไฟล์ .md แล้วสร้าง PDF ใหม่ด้วย:
+```bash
+cd scripts/pdf && npm install && npx playwright install chromium   # ครั้งแรกครั้งเดียว
+npm run build                                                      # สร้าง docs/pdf/*.pdf ใหม่ทั้งหมด (ต้องต่อเน็ตเพื่อโหลดฟอนต์ Sarabun และ Mermaid)
+```
+
 ### โค้ดตัวอย่างสำหรับซ้อม: [`examples/repair-system/`](../examples/repair-system/)
 โปรเจกต์ "ระบบแจ้งซ่อม" ครบทั้ง repo ตามที่คู่มืออธิบาย — ใช้ซ้อมพิมพ์ตาม แล้วลองเปลี่ยนโจทย์
 | โฟลเดอร์/ไฟล์ | สถานะการทดสอบ |
