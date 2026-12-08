@@ -794,10 +794,12 @@ volumes:
   uploads:
 networks:
   default:
-    name: appnet                             # ตั้งชื่อ network ให้ stack IoT มาเชื่อมได้ (03)
+    name: appnet                             # network กลางที่ stack IoT (03) ใช้ร่วม เพื่อให้ Node-RED เรียก db ได้
+    external: true                           # สร้างเองครั้งเดียว (ด้านล่าง) ทั้ง 2 stack จะได้ไม่แย่งกันเป็นเจ้าของ
 ```
 เตรียม srv2 (ครั้งเดียว):
 ```bash
+srv2$ docker network create appnet
 srv2$ sudo mkdir -p /opt/app && sudo chown devops:devops /opt/app
 srv2$ nano /opt/app/.env
 ```

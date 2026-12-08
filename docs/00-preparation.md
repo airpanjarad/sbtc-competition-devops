@@ -5,7 +5,7 @@
 | # | อุปกรณ์ | สเปค / รุ่นที่แนะนำ | ใช้ทำอะไร |
 |---|---|---|---|
 | 1 | **Router** | MikroTik hAP ax² / hAP ac² (RouterOS v7) | ต่อกับเครือข่ายกรรมการ (WAN), ทำ **NAT**, เป็น **DHCP Server ตัวเดียว** ของทีม |
-| 2 | **L3 Switch** | ต้องเป็นรุ่นที่ทำ **ip routing** ได้ เช่น Catalyst 3560-CX, 9200, **Cisco C1300-8T**, CBS350-8T (รุ่น L2 ล้วน เช่น Catalyst 1000 / 2960-L ใช้ไม่ได้) | VLAN, **Inter-VLAN Routing**, DHCP Relay, **DHCP Snooping**, ACL, STP |
+| 2 | **L3 Switch** | **แบบ MikroTik**: CRS3xx ที่รัน RouterOS v7 (เช่น CRS326-24G-2S+, CRS310) → ใช้ไฟล์ [01b](01b-network-mikrotik-winbox.md) · **แบบ Cisco**: รุ่นที่ทำ **ip routing** ได้ เช่น Catalyst 3560-CX, 9200, C1300-8T, CBS350-8T → ใช้ไฟล์ [01](01-network.md) (รุ่น L2 ล้วน เช่น Catalyst 1000 / 2960-L ใช้ไม่ได้) | VLAN, **Inter-VLAN Routing**, DHCP Relay, **DHCP Snooping**, ACL, STP |
 | 3 | **Access Point** | AP อะไรก็ได้ที่ตั้งเป็นโหมด AP (Bridge) ได้ เช่น TP-Link EAP / MikroTik cAP | Wi-Fi ของ VLAN guest และให้ ESP32 ต่อ |
 | 4 | **เครื่องแม่ข่าย (VM Host)** | CPU 8 core+, **RAM ≥ 16 GB (แนะนำ 32 GB)**, SSD 500 GB, การ์ดแลน RJ-45 | ลง **Proxmox** แล้วสร้าง **GitLab VM (srv1)** และ **Production VM (srv2)** |
 | 5 | **โน้ตบุ๊ก/PC 1 เครื่อง + จอเสริม 1 จอ + Driver** | ส่งก่อน 12:00 วันแรก | เครื่องพัฒนาเครื่องที่ 3 (กรรมการให้มาอีก 2 เครื่อง) |

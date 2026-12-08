@@ -14,7 +14,8 @@
 | ไฟล์ | เนื้อหา | คะแนน (ไม่มี IoT / มี IoT) |
 |---|---|---|
 | [00-preparation.md](00-preparation.md) | เตรียม Hardware, Software, ผัง IP, แบ่งหน้าที่, แผนเวลา 7 ชม. | – |
-| [01-network.md](01-network.md) | ส่วนที่ 1 Network: VLAN, Inter-VLAN, DHCP+Snooping, NAT, ACL, STP | 13 / 10 |
+| [01-network.md](01-network.md) | ส่วนที่ 1 Network แบบ **MikroTik Router + Cisco L3 Switch**: VLAN, Inter-VLAN, DHCP+Snooping, NAT, ACL, STP | 13 / 10 |
+| [01b-network-mikrotik-winbox.md](01b-network-mikrotik-winbox.md) | ส่วนที่ 1 Network แบบ **MikroTik ทั้งหมด ผ่าน WinBox** (บอกเมนูทุกขั้น + คำสั่ง Terminal) — **ใช้ไฟล์นี้หรือ 01 อย่างใดอย่างหนึ่ง** | 13 / 10 |
 | [02-server-devops.md](02-server-devops.md) | ส่วนที่ 2: Proxmox, Ubuntu, DNS, SSH, Docker, GitLab, Registry, Caddy, CI/CD | 24 / 20 |
 | [03-iot.md](03-iot.md) | ส่วนที่ 3: MQTT, Node-RED, ESP32, DB Logging, Dashboard | 0 / 10 |
 | [04-software-design.md](04-software-design.md) | 4.1–4.4: Flowchart, Use Case, DB + Class Diagram, UI Mockup, API Design | 20 / 20 |
@@ -26,6 +27,8 @@
 ## ตารางจับคู่: ข้อคะแนน → หัวข้อในคู่มือ (แบบไม่มี IoT = 100 คะแนน)
 
 ### ส่วนที่ 1 Network (13)
+> ตารางด้านล่างชี้ไปไฟล์ 01 (Cisco) — ถ้าใช้ MikroTik ทั้งหมด หัวข้อเดียวกันอยู่ใน [01b](01b-network-mikrotik-winbox.md) ข้อ 3–8
+
 | ข้อ | รายการ | คะแนน | อยู่ที่ |
 |---|---|---|---|
 | 1.1 | VLAN server, dev, guest (ไม่ใช่ default) | 1 | [01 §2](01-network.md#2-ข้อ-11-vlan-configuration-1-คะแนน) |
@@ -78,8 +81,8 @@
 ## สมมติฐานที่คู่มือนี้ใช้ (เปลี่ยนได้)
 | เรื่อง | ค่าที่ใช้ | เหตุผล |
 |---|---|---|
-| Router | MikroTik hAP (RouterOS v7) | เว็บ vecskill แนะนำ, ทำ NAT/DHCP ง่าย |
-| L3 Switch | Cisco Catalyst (คำสั่ง IOS) + หมายเหตุสำหรับ Cisco C1300/CBS350 | คำว่า Standard/Extended ACL ในเกณฑ์เป็นศัพท์ของ Cisco IOS |
+| Router | MikroTik hAP (RouterOS v7) ตั้งค่าผ่าน WinBox | เว็บ vecskill แนะนำ, ทำ NAT/DHCP ง่าย |
+| L3 Switch | มี 2 แบบ: Cisco Catalyst (ไฟล์ 01) หรือ MikroTik CRS3xx (ไฟล์ 01b) | เลือกตามอุปกรณ์ที่ทีมมี |
 | Virtualization | Proxmox VE 8 | ฟรี มี GUI บนเว็บ ตั้ง VM ให้เปิดเองตอนบูตได้ |
 | Linux | Ubuntu Server 24.04 LTS | |
 | Frontend | Nuxt 3 + Vuetify + Pinia + Axios | ตรงกับ Template ที่กรรมการเตรียมให้ (ข้อ 3.4.2.7) |

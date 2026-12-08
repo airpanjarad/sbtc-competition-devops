@@ -1,5 +1,7 @@
 # 01 — ส่วนที่ 1 Network (ไม่มี IoT 13 คะแนน / มี IoT 10 คะแนน)
 
+> 📌 ไฟล์นี้ใช้กับ **MikroTik Router + Cisco L3 Switch** — ถ้าทีมใช้ **MikroTik ทั้ง Router และ Switch** ให้ไปที่ [01b-network-mikrotik-winbox.md](01b-network-mikrotik-winbox.md) ซึ่งบอกเมนู WinBox ทุกขั้นตอน (ส่วนเมนู WinBox ของคำสั่งฝั่ง MikroTik ในไฟล์นี้ก็ดูจาก 01b ได้)
+
 ผู้รับผิดชอบ: **A (Infra)** · ผัง IP ดู [00-preparation.md §4](00-preparation.md#4-ผัง-ip-และชื่อ-ค่าตัวอย่าง--วันจริงใช้ของกรรมการ)
 
 ลำดับที่ทำจริง: **MikroTik (ออกเน็ตก่อน) → Switch VLAN → Inter-VLAN → DHCP → Snooping → ACL → STP → บันทึก config**
