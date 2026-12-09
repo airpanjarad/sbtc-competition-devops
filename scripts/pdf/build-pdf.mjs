@@ -4,7 +4,7 @@
 // - ลิงก์ไปไฟล์ .md อื่นเปลี่ยนเป็น .pdf · ลิงก์ไป examples/ เปลี่ยนเป็น URL บน GitHub
 // - <details> ถูกกางออกเสมอ (PDF กดพับไม่ได้)
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join, dirname, resolve, relative, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Marked } from 'marked'
 import { chromium } from 'playwright'
@@ -22,23 +22,26 @@ function slugify(text) {
     .replace(/ /g, '-')
 }
 
-function rewriteHref(href) {
-  if (/^(https?:|mailto:)/.test(href)) return href
-  if (href.startsWith('#')) return href
+// srcDir = โฟลเดอร์ของไฟล์ .md ต้นทาง (เทียบกับ docs/) — โครงสร้าง docs/pdf/ เหมือน docs/ จึงใช้ path สัมพัทธ์เดิมได้
+function rewriteHref(href, srcDir) {
+  if (/^(https?:|mailto:)/.test(href) || href.startsWith('#')) return href
   const [path, hash] = href.split('#')
-  if (path.startsWith('../')) return `${REPO_URL}/${path.replace(/^\.\.\//, '')}`
   if (path.endsWith('.md')) {
-    const pdf = path === 'README.md' ? '00-README.pdf' : path.replace(/\.md$/, '.pdf')
-    return pdf + (hash ? `#${hash}` : '')
+    const dir = posix.dirname(path)
+    const base = posix.basename(path)
+    const pdf = base === 'README.md' ? '00-README.pdf' : base.replace(/\.md$/, '.pdf')
+    return (dir === '.' ? '' : `${dir}/`) + pdf + (hash ? `#${hash}` : '')
   }
-  return href
+  // ลิงก์ไปไฟล์/โฟลเดอร์อื่นใน repo (examples/, scripts/, pdf/) → URL บน GitHub
+  const repoPath = relative(ROOT, resolve(DOCS, srcDir, path)).split('\\').join('/')
+  return `${REPO_URL}/${repoPath}`
 }
 
 function escapeHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-function makeMarked() {
+function makeMarked(srcDir) {
   const used = new Map()
   const marked = new Marked({ gfm: true })
   marked.use({
@@ -58,7 +61,7 @@ function makeMarked() {
       },
       link({ href, title, tokens }) {
         const t = title ? ` title="${escapeHtml(title)}"` : ''
-        return `<a href="${rewriteHref(href)}"${t}>${this.parser.parseInline(tokens)}</a>`
+        return `<a href="${rewriteHref(href, srcDir)}"${t}>${this.parser.parseInline(tokens)}</a>`
       }
     }
   })
@@ -116,44 +119,49 @@ ${body}
 </script></body></html>`
 }
 
-const files = readdirSync(DOCS).filter((f) => f.endsWith('.md')).sort()
-mkdirSync(OUT, { recursive: true })
+// docs/*.md → docs/pdf/*.pdf · docs/labs/*.md → docs/pdf/labs/*.pdf
+const files = ['.', 'labs'].flatMap((dir) =>
+  readdirSync(join(DOCS, dir)).filter((f) => f.endsWith('.md')).sort().map((f) => ({ dir, file: f })))
 
 const browser = await chromium.launch()
 // กว้างเท่าพื้นที่พิมพ์ A4 เพื่อให้แผนภาพคำนวณขนาดตามหน้ากระดาษ
 const page = await browser.newPage({ viewport: { width: 760, height: 1100 } })
 page.on('console', (m) => { if (m.type() === 'error') console.error(`  [browser] ${m.text()}`) })
 
-for (const file of files) {
-  let md = readFileSync(join(DOCS, file), 'utf8')
+for (const { dir, file } of files) {
+  let md = readFileSync(join(DOCS, dir, file), 'utf8')
+  const source = dir === '.' ? file : `${dir}/${file}`
   md = md.replace(/<details>/g, '<details open>')
   // บังคับให้สัญลักษณ์แสดงเป็น emoji สี (ไม่งั้นบางฟอนต์ไม่มี glyph)
   md = md.replace(/🖱(?!\uFE0F)/g, '🖱\uFE0F').replace(/⌨(?!\uFE0F)/g, '⌨\uFE0F')
   const title = (md.match(/^#\s+(.+)$/m) || [, file])[1]
   // ใน PDF emoji 🖱 / ⌨ ของฟอนต์ Apple สีจางจนอ่านไม่ออก → เปลี่ยนเป็นป้ายข้อความ
-  const body = makeMarked().parse(md)
+  const body = makeMarked(dir).parse(md)
     .replace(/🖱\uFE0F/g, '<span class="badge click">คลิก</span>')
     .replace(/⌨\uFE0F/g, '<span class="badge cmd">คำสั่ง</span>')
-  const html = htmlPage(title, body, file)
-  if (process.env.SAVE_HTML) writeFileSync(join(process.env.SAVE_HTML, file.replace(/\.md$/, '.html')), html)
+  const html = htmlPage(title, body, source)
+  if (process.env.SAVE_HTML) writeFileSync(join(process.env.SAVE_HTML, source.replace(/\//g, '_').replace(/\.md$/, '.html')), html)
   await page.setContent(html, { waitUntil: 'networkidle' })
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 })
   await page.evaluate(() => document.fonts.ready)
   const outName = file === 'README.md' ? '00-README.pdf' : file.replace(/\.md$/, '.pdf')
+  const outDir = join(OUT, dir)
+  mkdirSync(outDir, { recursive: true })
+  const label = dir === '.' ? outName : `${dir}/${outName}`
   await page.pdf({
-    path: join(OUT, outName),
+    path: join(outDir, outName),
     format: 'A4',
     printBackground: true,
     displayHeaderFooter: true,
     headerTemplate: '<div></div>',
     footerTemplate: `<div style="width:100%;font-size:8px;color:#888;padding:0 14mm;display:flex;justify-content:space-between;font-family:sans-serif">
-      <span>${escapeHtml(outName)}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+      <span>${escapeHtml(label)}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
     margin: { top: '16mm', bottom: '18mm', left: '14mm', right: '14mm' }
   })
   const mermaidCount = (md.match(/```mermaid/g) || []).length
   const svgCount = await page.locator('pre.mermaid svg').count()
   if (process.env.DEBUG_SVG) console.log(await page.evaluate(() => [...document.querySelectorAll('pre.mermaid svg')].map((s) => { const r = s.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}` }).join(' ')))
-  console.log(`✓ ${outName}${mermaidCount ? `  (mermaid ${svgCount}/${mermaidCount})` : ''}`)
+  console.log(`✓ ${label}${mermaidCount ? `  (mermaid ${svgCount}/${mermaidCount})` : ''}`)
 }
 
 await browser.close()

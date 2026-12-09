@@ -28,8 +28,16 @@
 | [07-testing-git.md](07-testing-git.md) | 4.6 (ต่อ): Unit/Integration/E2E Test, Branch Strategy, ความสมบูรณ์ | ส่วนหนึ่งของ 23 / 20 |
 | [08-presentation.md](08-presentation.md) | ส่วนที่ 5: การนำเสนอ + คำถามที่น่าจะเจอ | 10 / 10 |
 
+### 🧪 Lab ฝึกซ้อมแยกตามคน พร้อมเฉลย: [labs/README.md](labs/README.md)
+| คน | โจทย์ | เฉลย |
+|---|---|---|
+| A — Network + Server + CI/CD | [lab-A-infra.md](labs/lab-A-infra.md) | [เฉลย](labs/lab-A-infra-answers.md) |
+| B — Database + Backend + IoT | [lab-B-backend-iot.md](labs/lab-B-backend-iot.md) | [เฉลย](labs/lab-B-backend-iot-answers.md) |
+| C — Design + Frontend + Dashboard | [lab-C-frontend.md](labs/lab-C-frontend.md) | [เฉลย](labs/lab-C-frontend-answers.md) |
+| ทั้งทีม — จำลองการแข่ง 7 ชม. | [lab-team-mock.md](labs/lab-team-mock.md) | [เฉลย + ใบให้คะแนน](labs/lab-team-mock-answers.md) |
+
 ### 📄 ฉบับ PDF (สำหรับพิมพ์/อ่านออฟไลน์): [`docs/pdf/`](pdf/)
-ทุกไฟล์ด้านบนมี PDF เนื้อหาเดียวกันครบ (README นี้ = `00-README.pdf`) · แผนภาพ Mermaid วาดเป็นรูป · ป้าย <kbd>คลิก</kbd> = ทำใน WinBox · <kbd>คำสั่ง</kbd> = Terminal
+ทุกไฟล์ด้านบนรวมทั้ง Lab มี PDF เนื้อหาเดียวกันครบ (README นี้ = `00-README.pdf` · Lab อยู่ใน `docs/pdf/labs/`) · แผนภาพ Mermaid วาดเป็นรูป · ป้าย <kbd>คลิก</kbd> = ทำใน WinBox · <kbd>คำสั่ง</kbd> = Terminal
 แก้ไฟล์ .md แล้วสร้าง PDF ใหม่ด้วย:
 ```bash
 cd scripts/pdf && npm install && npx playwright install chromium   # ครั้งแรกครั้งเดียว
